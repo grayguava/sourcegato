@@ -17,7 +17,7 @@ aggregator artifact: depend on exactly the modules you use.
 ## Lyrics
 
 ```kotlin
-implementation("com.github.grayguava.sourcegato:lyrics:0.1.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.1.1")
 ```
 
 ```kotlin
@@ -64,7 +64,8 @@ skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.1.0` in preparation (lyrics only); not yet tagged/published.
+Status: `0.1.1` in preparation (lyrics only); `0.1.0` produced no artifact
+because its JitPack build failed.
 
 ## What this is not
 

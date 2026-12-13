@@ -5,7 +5,10 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
-First tag will be `0.1.0`.
+First successful tag will be `0.1.1`. The `0.1.0` tag produced no
+artifact: its JitPack build failed (see the compileSdk entry under
+Changed), and JitPack kept serving that cached failure when the tag was
+recreated, so the first published release uses a fresh version string.
 
 ### Added
 
