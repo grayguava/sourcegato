@@ -58,9 +58,9 @@ skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
 
 ## Documentation
 
-- [Lyrics guide](docs/lyrics.md) — config, source ids, lookup APIs, models,
+- [Lyrics guide](docs/lyrics.md): config, source ids, lookup APIs, models,
   helpers, custom providers, captions.
-- [Building and publishing](docs/building.md) — requirements, tests,
+- [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 

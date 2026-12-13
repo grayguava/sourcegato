@@ -22,7 +22,7 @@ implementation("com.github.grayguava.sourcegato:lyrics:0.1.0")
 ## Constructing the service
 
 One instance per process is the intended use. It is thread-safe, keeps
-in-memory caches, and does no file I/O — persist answers yourself (see
+in-memory caches, and does no file I/O. Persist answers yourself (see
 `LyricsJson`) if you want them kept.
 
 ```kotlin
@@ -49,7 +49,7 @@ LyricsConfig(
 )
 ```
 
-Resolution rules: unknown ids are ignored; duplicates keep the first
+Resolution rules: the service ignores unknown ids; duplicates keep the first
 occurrence; known sources you didn't list are appended enabled, in
 `LyricsSources.DEFAULT_ORDER` order. Changing the enabled set or order
 changes the service's cache keys, so stale picks are never reused.
@@ -69,8 +69,9 @@ changes the service's cache keys, so stale picks are never reused.
 | `UNISON` | `unison` | Unison (Better Lyrics) | Community timed entries by video id; hidden/low-confidence entries skipped |
 | `YOUTUBE_CAPTIONS` | `youtube_captions` | via `CaptionProvider` | Not bundled in 0.1.0; only asked when you wire a provider in |
 
-`SIMPMUSIC`, `UNISON` and `YOUTUBE_CAPTIONS` are matched by video id and
-are skipped whenever `isYouTubeId(videoId)` is false (default: `local:` ids).
+`SIMPMUSIC`, `UNISON` and `YOUTUBE_CAPTIONS` match by video id, and the
+service skips them whenever `isYouTubeId(videoId)` is false (default:
+`local:` ids).
 
 ## Looking lyrics up
 
@@ -106,10 +107,10 @@ as-is; if it has nothing, the normal search runs.
 
 ### Behaviour
 
-- Every enabled source is asked concurrently. Answers are tidied and vetted
-  against the track: timed-for-another-length, running past the end,
-  placeholder-only ("Instrumental", "No lyrics found", …), or disagreeing
-  with the other sources' words gets left out.
+- Every enabled source is asked concurrently. The service tidies and vets
+  each answer against the track and leaves out anything timed for another
+  length, running past the end, placeholder-only ("Instrumental",
+  "No lyrics found", …), or disagreeing with the other sources' words.
 - Rank decides: word-synced > line-synced > plain. `preferWordSynced`
   chooses the target rank (word, or line); your source order breaks ties.
   The read stops early once a target-rank answer is in hand; overall read
@@ -120,9 +121,9 @@ as-is; if it has nothing, the normal search runs.
   unsettled tracks; cancellation works as usual.
 - Cross-source alignment: when the other sources agree the chosen lyrics
   run early/late by a steady amount, the shift lands in
-  `Lyrics.Synced.autoOffsetMs`. Word timing that can't be trusted on this
-  track (wrong cut, made-up spread) is downgraded to line-level, or
-  replaced by another source's trusted word timing.
+  `Lyrics.Synced.autoOffsetMs`. The service downgrades word timing it
+  cannot trust on this track (wrong cut, made-up spread) to line level, or
+  replaces it with another source's trusted word timing.
 - Caching is in-memory per instance: settled answers keyed by video id,
   duration (seconds), enabled sources, `preferWordSynced` and chosen
   source; per-source answers are reused across calls. In-flight lookups
@@ -142,7 +143,7 @@ as-is; if it has nothing, the normal search runs.
 - `Lyrics.Plain(text, source)`
 
 `LyricLine(startMs, endMs, text, words, wordSynced, voice = VOICE_LEAD,
-background = null, rtl = null)` — `words: List<LyricWord>` is exact when
+background = null, rtl = null)`: `words: List<LyricWord>` is exact when
 `wordSynced`, else spread across the line; `voice` is `VOICE_LEAD` (0),
 `VOICE_SECOND` (1) or `VOICE_TOGETHER` (2); `background` is backing-vowel
 text shown under the line; `rtl` is the source-stated direction when given.
@@ -168,7 +169,7 @@ val back: Lyrics? = stored?.let(LyricsJson::decode)
 ```
 
 `LyricsJson` ignores unknown fields on decode, so lyrics stored by another
-build still load. It is plain `String` in/out — where you keep it (with
+build still load. It is plain `String` in/out, and where you keep it (with
 downloaded audio, a database, …) is the app's business.
 
 ## Helpers beyond lookup

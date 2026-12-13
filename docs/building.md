@@ -5,13 +5,13 @@
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
 - Android SDK with platform 37 for `:lyrics` (AGP 8.10.1 warns above its
   recommended 36; `android.suppressUnsupportedCompileSdk=37.0` is set).
-- Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1 — pinned in
+- Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1, pinned in
   `gradle/wrapper/` and the root `build.gradle.kts`; no global Gradle needed.
 
 ## Build and test
 
 ```sh
-./gradlew :lyrics:testDebugUnitTest          # full suite; offline, fixtures only
+./gradlew :lyrics:testDebugUnitTest          # full suite; offline
 ./gradlew :api:compileKotlin :net:compileKotlin
 ./gradlew :lyrics:assembleRelease
 ```
@@ -43,7 +43,7 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
   clean module names (`api`, `net`, `lyrics`), releases share the repo tag
   as version. The version lives in the root `build.gradle.kts`
-  (`subprojects` block) and in each module's publishing block — bump both
+  (`subprojects` block) and in each module's publishing block. Bump both
   places together.
 
 ## Publishing a release (JitPack)
@@ -57,8 +57,8 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
 5. Verify from a clean project with only `google()`, `mavenCentral()` and
    `maven("https://jitpack.io")`: depend on
    `com.github.grayguava.sourcegato:lyrics:<tag>` and compile a
-   `LyricsService` call. The POMs must carry `api`+`net` transitively —
-   this check is the release gate.
+   `LyricsService` call. The POMs must carry `api`+`net` transitively.
+   This check is the release gate.
 
 Consumers pin exact versions; no `+`, no branch dependencies. `0.x` while
 the API settles.

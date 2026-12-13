@@ -9,12 +9,12 @@ First tag will be `0.1.0`.
 
 ### Added
 
-- `:api` — lyrics models (`Lyrics`, `LyricLine`, `LyricWord`, `SongPart`,
+- `:api`: lyrics models (`Lyrics`, `LyricLine`, `LyricWord`, `SongPart`,
   `LyricGap`, `LyricsJson`), `LyricsConfig`/`SourceToggle`/`LyricsSources`
   (provider priority is consumer-owned), `LyricsProvider`/`CaptionProvider`
   interfaces, `SourceLogger`, `SourceError`, `TrackNameCleaner`.
-- `:net` — `Http` over an injected `OkHttpClient`.
-- `:lyrics` — `LyricsService` (instance, config-driven) over nine sources:
+- `:net`: `Http` over an injected `OkHttpClient`.
+- `:lyrics`: `LyricsService` (instance, config-driven) over nine sources:
   lrc.red, Paxsenix (Apple Music), LRCLIB, LyricsPlus, Better Lyrics,
   SimpMusic, KuGou, NetEase, Unison. Concurrent asking with rank/order
   selection, vetting, cross-source auto-offset, `lyricsUpdates` upgrade

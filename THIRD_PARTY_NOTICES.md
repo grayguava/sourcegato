@@ -7,7 +7,7 @@ endorsed by any of them.
 
 ## Lyrics services (accessed over the network at runtime)
 
-- LRCLIB — lrclib.net
+- LRCLIB: lrclib.net
 - lrc.red; BiniLyrics (recording identification for lrc.red)
 - Deezer public catalogue API (ISRC identification)
 - Apple Music web player/catalogue, via Paxsenix (lyrics.paxsenix.org)
@@ -23,6 +23,6 @@ in the source file concerned.
 
 ## Libraries (Apache-2.0)
 
-- OkHttp (Square) — HTTP client, injected by the host app
+- OkHttp (Square), the HTTP client injected by the host app
 - Kotlin, kotlinx-coroutines, kotlinx-serialization (JetBrains)
-- JUnit, Robolectric, AndroidX Test — tests only
+- JUnit, Robolectric, AndroidX Test: tests only
