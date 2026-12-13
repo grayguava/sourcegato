@@ -1,0 +1,7 @@
+plan.md
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml

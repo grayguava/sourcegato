@@ -1,0 +1,4 @@
+jdk:
+  - openjdk17
+install:
+  - ./gradlew :api:publishReleasePublicationToMavenLocal :net:publishReleasePublicationToMavenLocal :lyrics:publishReleasePublicationToMavenLocal
