@@ -21,3 +21,9 @@ First tag will be `0.1.0`.
   flow, `everySource` picker feed, per-song `chosenSourceId`.
 - `LrcParser`, `Romanizer`, `JapaneseReadings` helpers.
 - GPL-3.0 licence, third-party notices, build/publish docs.
+
+### Changed
+
+- One master version for all modules, held in the root `version` file.
+  Publications read `project.version`; bump that file and tag the same
+  number for any fix in any module.

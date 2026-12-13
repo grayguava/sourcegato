@@ -28,7 +28,7 @@ publishing {
             from(components["java"])
             groupId = "com.github.grayguava.sourcegato"
             artifactId = "api"
-            version = "0.1.0"
+            version = project.version.toString()
         }
     }
 }

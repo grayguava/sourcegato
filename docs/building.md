@@ -41,10 +41,11 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
   `:api` or the service layer. Providers are internal; consumers see
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
-  clean module names (`api`, `net`, `lyrics`), releases share the repo tag
-  as version. The version lives in the root `build.gradle.kts`
-  (`subprojects` block) and in each module's publishing block. Bump both
-  places together.
+  clean module names (`api`, `net`, `lyrics`). One master version covers
+  the whole project: the root `version` file. Every module inherits it
+  and publishes `project.version`, and the release tag carries the same
+  number. A fix in any module bumps that one file and retags every
+  artifact together.
 
 ## Publishing a release (JitPack)
 

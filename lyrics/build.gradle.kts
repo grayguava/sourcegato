@@ -55,7 +55,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.grayguava.sourcegato"
                 artifactId = "lyrics"
-                version = "0.1.0"
+                version = project.version.toString()
             }
         }
     }

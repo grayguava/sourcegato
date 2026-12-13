@@ -5,7 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization") version "2.4.10" apply false
 }
 
+// One master version for every module. Bump this file and tag the same
+// number; a fix in any source ships as a new tag for all artifacts.
+val sourcegatoVersion = rootProject.file("version").readText().trim()
+
 subprojects {
     group = "com.github.grayguava.sourcegato"
-    version = "0.1.0"
+    version = sourcegatoVersion
 }
