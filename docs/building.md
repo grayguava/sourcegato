@@ -1,0 +1,72 @@
+# Building and publishing
+
+## Requirements
+
+- JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
+- Android SDK with platform 37 for `:lyrics` (AGP 8.10.1 warns above its
+  recommended 36; `android.suppressUnsupportedCompileSdk=37.0` is set).
+- Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1 — pinned in
+  `gradle/wrapper/` and the root `build.gradle.kts`; no global Gradle needed.
+
+## Build and test
+
+```sh
+./gradlew :lyrics:testDebugUnitTest          # full suite; offline, fixtures only
+./gradlew :api:compileKotlin :net:compileKotlin
+./gradlew :lyrics:assembleRelease
+```
+
+Tests never touch the network: provider answers are inline response bodies
+plus recorded fixtures under `lyrics/src/test/resources/`, parsed offline.
+Romanizer/Japanese-readings tests run under Robolectric.
+
+To try the artifacts from another project without publishing:
+
+```sh
+./gradlew :api:publishReleasePublicationToMavenLocal \
+          :net:publishReleasePublicationToMavenLocal \
+          :lyrics:publishReleasePublicationToMavenLocal
+```
+
+then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
+`mavenLocal()` first in your repositories.
+
+## Module rules
+
+- `:api` is pure Kotlin/JVM (coroutines + serialization only, no Android
+  deps); `:net` is pure Kotlin/JVM + OkHttp. Only `:lyrics` is an Android
+  library (minSdk 26) because `Romanizer` uses `android.icu`.
+- `explicitApi()` is on everywhere: new public declarations must say so.
+- No `com.grayguava.legato` import anywhere; no mutable-state `object` in
+  `:api` or the service layer. Providers are internal; consumers see
+  `LyricsService` and the `api` contracts only.
+- Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
+  clean module names (`api`, `net`, `lyrics`), releases share the repo tag
+  as version. The version lives in the root `build.gradle.kts`
+  (`subprojects` block) and in each module's publishing block — bump both
+  places together.
+
+## Publishing a release (JitPack)
+
+1. Bump the version (above), update `CHANGELOG.md`, commit.
+2. Push `main` to `github.com/grayguava/sourcegato`.
+3. Tag exactly that version and push the tag: `git tag 0.1.0 && git push origin 0.1.0`.
+   Never move a tag.
+4. Watch the JitPack build for the tag (`jitpack.yml` runs the three
+   `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).
+5. Verify from a clean project with only `google()`, `mavenCentral()` and
+   `maven("https://jitpack.io")`: depend on
+   `com.github.grayguava.sourcegato:lyrics:<tag>` and compile a
+   `LyricsService` call. The POMs must carry `api`+`net` transitively —
+   this check is the release gate.
+
+Consumers pin exact versions; no `+`, no branch dependencies. `0.x` while
+the API settles.
+
+## Consuming from Legato (later, slow migration)
+
+Legato does not consume sourcegato yet. When migration reaches a module:
+composite-build it first (`includeBuild("../sourcegato")` in Legato's
+`settings.gradle.kts`, wired only for that module), then switch to the
+pinned tagged artifact once its phase exits on device. Unmigrated code
+stays in Legato until its phase comes.

@@ -56,6 +56,16 @@ NetEase, Unison. Video-id-based sources (SimpMusic, Unison, captions) are
 skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
 `JapaneseReadings`, `instrumentalGaps`, `activeIndex`, `TrackNameCleaner`.
 
+## Documentation
+
+- [Lyrics guide](docs/lyrics.md) — config, source ids, lookup APIs, models,
+  helpers, custom providers, captions.
+- [Building and publishing](docs/building.md) — requirements, tests,
+  JitPack release process, module rules.
+- [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Status: `0.1.0` in preparation (lyrics only); not yet tagged/published.
+
 ## What this is not
 
 - Not a player or playback engine; no queue, downloads UI or persistence.
