@@ -31,7 +31,7 @@ To try the artifacts from another project without publishing:
           :lyrics:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
@@ -54,7 +54,7 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
 
 1. Bump the version (above), update `CHANGELOG.md`, commit.
 2. Push `main` to `github.com/grayguava/sourcegato`.
-3. Tag exactly that version and push the tag: `git tag 0.1.1 && git push origin 0.1.1`.
+3. Tag exactly that version and push the tag: `git tag 0.1.0 && git push origin 0.1.0`.
    Never move a tag.
 4. Watch the JitPack build for the tag (`jitpack.yml` runs the three
    `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).

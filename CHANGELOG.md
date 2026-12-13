@@ -5,10 +5,9 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
-First successful tag will be `0.1.1`. The `0.1.0` tag produced no
-artifact: its JitPack build failed (see the compileSdk entry under
-Changed), and JitPack kept serving that cached failure when the tag was
-recreated, so the first published release uses a fresh version string.
+## [0.1.0] - 2026-12-13
+
+First published release, lyrics only.
 
 ### Added
 
@@ -33,4 +32,5 @@ recreated, so the first published release uses a fresh version string.
 - `:lyrics` compileSdk lowered from 37 to 36. JitPack's image ships the
   Android 37.0 preview platform layout, which AGP 8.10.1 cannot resolve by
   target name, and the first tagged build failed on it. Nothing in the
-  module uses APIs above 36, and `minSdk` stays 26.
+  module uses APIs above 36, and `minSdk` stays 26. The `0.1.0` tag was
+  recreated at the fix commit and built successfully on JitPack.
