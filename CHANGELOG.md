@@ -27,3 +27,7 @@ First tag will be `0.1.0`.
 - One master version for all modules, held in the root `version` file.
   Publications read `project.version`; bump that file and tag the same
   number for any fix in any module.
+- `:lyrics` compileSdk lowered from 37 to 36. JitPack's image ships the
+  Android 37.0 preview platform layout, which AGP 8.10.1 cannot resolve by
+  target name, and the first tagged build failed on it. Nothing in the
+  module uses APIs above 36, and `minSdk` stays 26.

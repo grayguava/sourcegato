@@ -3,8 +3,11 @@
 ## Requirements
 
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
-- Android SDK with platform 37 for `:lyrics` (AGP 8.10.1 warns above its
-  recommended 36; `android.suppressUnsupportedCompileSdk=37.0` is set).
+- Android SDK with platform 36 for `:lyrics` (`compileSdk 36`, the highest
+  level AGP 8.10.1 supports without a preview platform). Do not raise it to
+  37: JitPack's image ships the Android 37.0 preview platform layout, which
+  AGP 8.10.1 cannot resolve by target name, and the first tagged build
+  failed on exactly that.
 - Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1, pinned in
   `gradle/wrapper/` and the root `build.gradle.kts`; no global Gradle needed.
 

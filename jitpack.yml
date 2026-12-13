@@ -1,4 +1,6 @@
 jdk:
   - openjdk17
+before_install:
+  - git config --global --add safe.directory /build || true
 install:
   - ./gradlew :api:publishReleasePublicationToMavenLocal :net:publishReleasePublicationToMavenLocal :lyrics:publishReleasePublicationToMavenLocal

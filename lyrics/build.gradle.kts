@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.grayguava.sourcegato.lyrics"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
