@@ -75,6 +75,8 @@ Status: `0.1.0` in preparation (lyrics only); not yet tagged/published.
 
 ## Licence
 
+[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
+
 GPL-3.0 (see `LICENSE`). That is forced by the future `youtube` module's
 NewPipeExtractor link, and it means sourcegato cannot be used in
 closed-source apps. Provider services are accessed over their public web
