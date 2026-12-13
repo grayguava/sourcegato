@@ -1,5 +1,7 @@
 # sourcegato
 
+[![JitPack](https://jitpack.io/v/grayguava/sourcegato.svg)](https://jitpack.io/#com.github.grayguava.sourcegato/sourcegato)
+
 Reusable Android/Kotlin library that sits between a music client and the
 providers that supply music data. The client talks to sourcegato-owned
 models and interfaces, never to a provider directly.
@@ -16,9 +18,25 @@ aggregator artifact: depend on exactly the modules you use.
 
 ## Lyrics
 
+Add JitPack to your repositories, then depend on `:lyrics`. `:api` and
+`:net` arrive transitively, so consumers normally add nothing else:
+
 ```kotlin
+repositories {
+    google()
+    mavenCentral()
+    maven("https://jitpack.io")
+}
+
 implementation("com.github.grayguava.sourcegato:lyrics:0.1.0")
 ```
+
+Requirements: Android `minSdk 26`, Kotlin, and an `OkHttpClient` of your
+own to inject. Share the client your player already uses instead of
+letting the library build a second pool.
+
+Create one service per process, inject your shared client, and set your
+source order in the config:
 
 ```kotlin
 val service = LyricsService(
