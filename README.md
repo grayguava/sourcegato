@@ -73,12 +73,12 @@ Status: `0.1.0` in preparation (lyrics only); not yet tagged/published.
 - Not a networking framework: one injected HTTP client.
 - Not an everything-in-one artifact: modules are consumed separately.
 
-## Licence
+## License
 
 [![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
-GPL-3.0 (see `LICENSE`). That is forced by the future `youtube` module's
+GPL-3.0 (see [LICENSE](LICENSE)). That is forced by the future `youtube` module's
 NewPipeExtractor link, and it means sourcegato cannot be used in
 closed-source apps. Provider services are accessed over their public web
-endpoints at runtime; see `THIRD_PARTY_NOTICES.md`. No affiliation with, or
+endpoints at runtime; see [Third party notices](THIRD_PARTY_NOTICES.md). No affiliation with, or
 endorsement by, any provider.
