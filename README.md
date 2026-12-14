@@ -9,7 +9,7 @@ upstream library sits behind the boundary as a dependency. YouTube and
 YouTube Music are the priority today; other providers can join or leave
 over time without breaking the contracts.
 
-Built for Legato first and usable standalone by any music client. Modules
+Built for [Legato](https://github.com/grayguava/legato) first and usable standalone by any music client. Modules
 are consumed separately: depend on exactly the modules you use, with no
 aggregator artifact.
 
