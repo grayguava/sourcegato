@@ -2,7 +2,7 @@
 
 [![JitPack](https://jitpack.io/v/grayguava/sourcegato.svg)](https://jitpack.io/#com.github.grayguava.sourcegato/sourcegato)
 
-One-stop provider layer for FOSS music apps: lyrics, artwork, artist
+One-stop provider layer for FOSS music streaming apps: lyrics, artwork, artist
 images, song info, streams, and more, behind sourcegato-owned models and
 interfaces. The client never talks to a provider directly, even when an
 upstream library sits behind the boundary as a dependency. YouTube and
