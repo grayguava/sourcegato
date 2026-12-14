@@ -19,17 +19,52 @@ aggregator artifact.
 
 ## Supported sources
 
-What each shipped module can answer from today:
+One dropdown per module. Planned modules are marked as planned, and the
+YouTube-backed slots in the shipped lyrics and songinfo APIs light up
+when the youtube module lands.
 
-- Lyrics (`:lyrics`): lrc.red, Paxsenix for Apple Music, LRCLIB,
-  LyricsPlus, Better Lyrics, SimpMusic, KuGou, NetEase, and Unison.
-- Songinfo (`:songinfo`): Apple Music through the iTunes Search API, and
-  MusicBrainz credits and release data.
+<details>
+<summary>Lyrics</summary>
 
-Planned modules will add artwork sources (Apple, Deezer, Cover Art
-Archive, YouTube Music) and YouTube plus YouTube Music search, streams,
-and captions. YouTube-backed slots for lyrics captions and song credits
-already exist in the shipped APIs and light up when that module lands.
+- lrc.red
+- Paxsenix (Apple Music)
+- LRCLIB
+- LyricsPlus
+- Better Lyrics
+- SimpMusic
+- KuGou
+- NetEase
+- Unison
+- YouTube captions (planned)
+
+</details>
+
+<details>
+<summary>Song info</summary>
+
+- Apple Music (iTunes Search API)
+- MusicBrainz
+- YouTube Music (planned)
+
+</details>
+
+<details>
+<summary>Artwork (planned)</summary>
+
+- Apple
+- Deezer
+- Cover Art Archive
+- YouTube Music
+
+</details>
+
+<details>
+<summary>YouTube (planned)</summary>
+
+- YouTube
+- YouTube Music
+
+</details>
 
 ## Lyrics
 
