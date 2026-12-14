@@ -6,9 +6,9 @@ Reusable Android/Kotlin library that sits between a music client and the
 providers that supply music data. The client talks to sourcegato-owned
 models and interfaces, never to a provider directly.
 
-First release covers **lyrics only**; artwork, songinfo and YouTube
-(search/browse/streams/captions) follow as separate modules. There is no
-aggregator artifact: depend on exactly the modules you use.
+Built for Legato first and usable standalone by any music client. Modules
+are consumed separately: depend on exactly the modules you use, with no
+aggregator artifact.
 
 | Module | What |
 |---|---|
@@ -16,6 +16,20 @@ aggregator artifact: depend on exactly the modules you use.
 | `:net` | `Http`, wrapping the host app's own injected `OkHttpClient`. |
 | `:lyrics` | Synced/plain lyrics from nine sources, with vetting and cross-source timing correction. |
 | `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
+
+## Supported sources
+
+What each shipped module can answer from today:
+
+- Lyrics (`:lyrics`): lrc.red, Paxsenix for Apple Music, LRCLIB,
+  LyricsPlus, Better Lyrics, SimpMusic, KuGou, NetEase, and Unison.
+- Songinfo (`:songinfo`): Apple Music through the iTunes Search API, and
+  MusicBrainz credits and release data.
+
+Planned modules will add artwork sources (Apple, Deezer, Cover Art
+Archive, YouTube Music) and YouTube plus YouTube Music search, streams,
+and captions. YouTube-backed slots for lyrics captions and song credits
+already exist in the shipped APIs and light up when that module lands.
 
 ## Lyrics
 
