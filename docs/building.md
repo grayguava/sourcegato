@@ -3,11 +3,13 @@
 ## Requirements
 
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
-- Android SDK with platform 36 for `:lyrics` (`compileSdk 36`, the highest
-  level AGP 8.10.1 supports without a preview platform). Do not raise it to
-  37: JitPack's image ships the Android 37.0 preview platform layout, which
-  AGP 8.10.1 cannot resolve by target name, and the first tagged build
-  failed on exactly that.
+- Android SDK with platform 37 for `:lyrics` locally (`compileSdk 37` is
+  required by OkHttp 5.5's Android artifact, so consumers also compile
+  against SDK 37 or later). JitPack publishes with
+  `-PsourcegatoCompileSdk=36` because its image ships the Android 37.0
+  preview platform layout that AGP 8.10.1 cannot resolve by target name,
+  and the first tagged build failed on exactly that. The module uses no
+  APIs above 36, so the published AAR is unaffected.
 - Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1, pinned in
   `gradle/wrapper/` and the root `build.gradle.kts`; no global Gradle needed.
 
@@ -28,10 +30,11 @@ To try the artifacts from another project without publishing:
 ```sh
 ./gradlew :api:publishReleasePublicationToMavenLocal \
           :net:publishReleasePublicationToMavenLocal \
-          :lyrics:publishReleasePublicationToMavenLocal
+          :lyrics:publishReleasePublicationToMavenLocal \
+          :songinfo:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
@@ -44,7 +47,8 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
   `:api` or the service layer. Providers are internal; consumers see
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
-  clean module names (`api`, `net`, `lyrics`). One master version covers
+  clean module names (`api`, `net`, `lyrics`, `songinfo`). One master
+  version covers
   the whole project: the root `version` file. Every module inherits it
   and publishes `project.version`, and the release tag carries the same
   number. A fix in any module bumps that one file and retags every
@@ -54,9 +58,9 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.0` with
 
 1. Bump the version (above), update `CHANGELOG.md`, commit.
 2. Push `main` to `github.com/grayguava/sourcegato`.
-3. Tag exactly that version and push the tag: `git tag 0.1.0 && git push origin 0.1.0`.
+3. Tag exactly that version and push the tag: `git tag 0.1.1 && git push origin 0.1.1`.
    Never move a tag.
-4. Watch the JitPack build for the tag (`jitpack.yml` runs the three
+4. Watch the JitPack build for the tag (`jitpack.yml` runs the four
    `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).
 5. Verify from a clean project with only `google()`, `mavenCentral()` and
    `maven("https://jitpack.io")`: depend on

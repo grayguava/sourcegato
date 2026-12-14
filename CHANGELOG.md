@@ -5,6 +5,20 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+### Added
+
+- `:songinfo` module: credits and metadata from Apple Music and
+  MusicBrainz behind `SongInfoService`, with per-field stable source ids
+  on `SongInfo`. YouTube credits arrive with the future `youtube` module
+  behind the same provider interface.
+
+### Changed
+
+- `Lyrics` results now carry a stable `sourceId` alongside the display
+  `source` string, stamped by the service with the id it asked. Serialized
+  lyrics gain the field; older stored lyrics still decode, with the mapped
+  default filling it in.
+
 ## [0.1.0] - 2026-12-13
 
 First published release, lyrics only.
@@ -29,8 +43,10 @@ First published release, lyrics only.
 - One master version for all modules, held in the root `version` file.
   Publications read `project.version`; bump that file and tag the same
   number for any fix in any module.
-- `:lyrics` compileSdk lowered from 37 to 36. JitPack's image ships the
-  Android 37.0 preview platform layout, which AGP 8.10.1 cannot resolve by
-  target name, and the first tagged build failed on it. Nothing in the
-  module uses APIs above 36, and `minSdk` stays 26. The `0.1.0` tag was
-  recreated at the fix commit and built successfully on JitPack.
+- `:lyrics` compiles against SDK 37 normally (OkHttp 5.5's Android artifact
+  requires it), but JitPack publishes it with `-PsourcegatoCompileSdk=36`:
+  its image ships the Android 37.0 preview platform layout, which AGP
+  8.10.1 cannot resolve by target name, and the first tagged build failed
+  on that. Nothing in the module uses APIs above 36, and `minSdk` stays
+  26. The `0.1.0` tag was recreated at the fix commit and built
+  successfully on JitPack.

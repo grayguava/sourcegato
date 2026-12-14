@@ -15,6 +15,7 @@ aggregator artifact: depend on exactly the modules you use.
 | `:api` | Contracts and models. Pure Kotlin/JVM, no Android deps. |
 | `:net` | `Http`, wrapping the host app's own injected `OkHttpClient`. |
 | `:lyrics` | Synced/plain lyrics from nine sources, with vetting and cross-source timing correction. |
+| `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
 
 ## Lyrics
 
@@ -28,12 +29,13 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.1.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.1.1")
 ```
 
-Requirements: Android `minSdk 26`, Kotlin, and an `OkHttpClient` of your
-own to inject. Share the client your player already uses instead of
-letting the library build a second pool.
+Requirements: Android `minSdk 26`, compileSdk 37 or later (an OkHttp 5.5
+requirement), Kotlin, and an `OkHttpClient` of your own to inject. Share
+the client your player already uses instead of letting the library build a
+second pool.
 
 Create one service per process, inject your shared client, and set your
 source order in the config:
@@ -78,11 +80,14 @@ skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
 
 - [Lyrics guide](docs/lyrics.md): config, source ids, lookup APIs, models,
   helpers, custom providers, captions.
+- [Songinfo guide](docs/songinfo.md): credits and metadata lookup, merged
+  fields, and which provider supplied each field.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.1.0` published on JitPack (lyrics only).
+Status: `0.1.1` in preparation (adds `:songinfo`); `0.1.0` published on
+JitPack with lyrics only.
 
 ## What this is not
 

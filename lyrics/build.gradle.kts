@@ -5,9 +5,15 @@ plugins {
     id("maven-publish")
 }
 
+// OkHttp 5.5's Android artifact requires compileSdk 37, so that is the default.
+// JitPack publishes with -PsourcegatoCompileSdk=36: its image ships the Android
+// 37.0 preview platform layout, which AGP 8.10.1 cannot resolve by target name.
+// Nothing in this module uses APIs above 36, so the published AAR is unaffected.
+val lyricsCompileSdk = (project.findProperty("sourcegatoCompileSdk") as String?)?.toIntOrNull() ?: 37
+
 android {
     namespace = "com.grayguava.sourcegato.lyrics"
-    compileSdk = 36
+    compileSdk = lyricsCompileSdk
 
     defaultConfig {
         minSdk = 26

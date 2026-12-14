@@ -54,7 +54,15 @@ public data class SongPart(val name: String, val startMs: Long, val endMs: Long)
 
 @Serializable
 public sealed interface Lyrics {
+    /** Display name of the provider that supplied these lyrics, for showing to the user. */
     public val source: String
+
+    /**
+     * Stable id of the provider that supplied these lyrics (see [LyricsSources]
+     * for bundled providers). Never changes when display wording does, so code
+     * can match on it. The lyrics service stamps the id of the source it asked.
+     */
+    public val sourceId: String
 
     @Serializable
     public data class Synced(
@@ -70,10 +78,30 @@ public sealed interface Lyrics {
          * instead. See [lyricsOffset].
          */
         val autoOffsetMs: Long = 0,
+        override val sourceId: String = stableIdFor(source),
     ) : Lyrics
 
     @Serializable
-    public data class Plain(val text: String, override val source: String) : Lyrics
+    public data class Plain(
+        val text: String,
+        override val source: String,
+        override val sourceId: String = stableIdFor(source),
+    ) : Lyrics
+}
+
+/** The stable id for a bundled provider's display [source], or the display itself when unknown. */
+internal fun stableIdFor(source: String): String = when (source) {
+    "lrc.red" -> LyricsSources.LRC_RED
+    "Paxsenix" -> LyricsSources.PAXSENIX
+    "LRCLIB" -> LyricsSources.LRCLIB
+    "LyricsPlus" -> LyricsSources.LYRICSPLUS
+    "Better Lyrics" -> LyricsSources.BETTERLYRICS
+    "SimpMusic" -> LyricsSources.SIMPMUSIC
+    "KuGou" -> LyricsSources.KUGOU
+    "NetEase" -> LyricsSources.NETEASE
+    "Unison" -> LyricsSources.UNISON
+    "YouTube captions" -> LyricsSources.YOUTUBE_CAPTIONS
+    else -> source
 }
 
 /**

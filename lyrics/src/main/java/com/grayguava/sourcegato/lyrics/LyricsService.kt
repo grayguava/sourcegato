@@ -23,6 +23,12 @@ internal fun lyricsProblem(lyrics: Lyrics, durationMs: Long): String? =
     if (lyrics is Lyrics.Synced && LyricsQuality.untimed(lyrics)) "Not really timed"
     else LyricsQuality.problem(LyricsQuality.tidy(lyrics, durationMs), durationMs)
 
+/** [this] stamped with the stable [id] of the source it was asked from. */
+private fun Lyrics.stamped(id: String): Lyrics = when (this) {
+    is Lyrics.Synced -> copy(sourceId = id)
+    is Lyrics.Plain -> copy(sourceId = id)
+}
+
 /**
  * Lyrics from every enabled source in [config], asked at once: LRCLIB,
  * lrc.red, Paxsenix (Apple), LyricsPlus, Better Lyrics, SimpMusic, KuGou,
@@ -244,7 +250,7 @@ public class LyricsService(
             LyricsSources.UNISON -> if (!isYouTubeId(videoId)) null else runInterruptible { Unison.lookup(http, videoId, title, artist, durationMs) }
             LyricsSources.YOUTUBE_CAPTIONS -> if (!isYouTubeId(videoId)) null else captionProvider?.captions(videoId, durationMs)
             else -> config.customProviders.firstOrNull { it.id == source }?.lyrics(LyricsQuery(videoId, title, artist, durationMs))
-        }?.let(LyricsQuality::unescaped)
+        }?.let(LyricsQuality::unescaped)?.stamped(source)
     }
 
     internal companion object {
