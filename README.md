@@ -19,52 +19,10 @@ aggregator artifact.
 
 ## Supported sources
 
-One dropdown per module. Planned modules are marked as planned, and the
-YouTube-backed slots in the shipped lyrics and songinfo APIs light up
-when the youtube module lands.
-
-<details>
-<summary>Lyrics</summary>
-
-- lrc.red
-- Paxsenix (Apple Music)
-- LRCLIB
-- LyricsPlus
-- Better Lyrics
-- SimpMusic
-- KuGou
-- NetEase
-- Unison
-- YouTube captions (planned)
-
-</details>
-
-<details>
-<summary>Song info</summary>
-
-- Apple Music (iTunes Search API)
-- MusicBrainz
-- YouTube Music (planned)
-
-</details>
-
-<details>
-<summary>Artwork (planned)</summary>
-
-- Apple
-- Deezer
-- Cover Art Archive
-- YouTube Music
-
-</details>
-
-<details>
-<summary>YouTube (planned)</summary>
-
-- YouTube
-- YouTube Music
-
-</details>
+| Module | Supported sources |
+|---|---|
+| Lyrics | lrc.red; Paxsenix (Apple Music); LRCLIB; LyricsPlus; Better Lyrics; SimpMusic; KuGou; NetEase; Unison |
+| Song info | Apple Music (iTunes Search API); MusicBrainz |
 
 ## Lyrics
 
