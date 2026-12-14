@@ -5,8 +5,12 @@
 - Modules in code: `api`, `net`, `lyrics`, `songinfo`.
 - Published on JitPack: `0.1.0` (api, net, lyrics) only.
 - `0.1.1` in repo (`version` file), not yet tagged or published. Ships
-  `songinfo` plus the lyrics stable `sourceId` retrofit. Next manual step:
-  create tag `0.1.1` at current main and push it.
+  `songinfo` plus the lyrics stable `sourceId` retrofit. Release CI mirrors
+  Legato (`.github/workflows/draft-release.yml` drafts a release whenever
+  `version` changes on main, notes copied from the rolling
+  `.github/RELEASE_TEMPLATE.md`). The 0.1.1 bump predates that workflow, so
+  its draft needs one manual run (`workflow_dispatch`) or a hand-made draft;
+  publishing the draft creates the tag.
 - Overall: roughly 40% by effort. Foundation, publishing pipeline, lyrics,
   and songinfo are done. Artwork and the platform modules are the rest.
 

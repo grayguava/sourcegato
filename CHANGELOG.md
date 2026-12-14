@@ -5,6 +5,12 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+Adds `:songinfo` (credits and metadata from Apple Music and MusicBrainz),
+and gives every `:lyrics` result a stable `sourceId` alongside its display
+name.
+
 ### Added
 
 - `:songinfo` module: credits and metadata from Apple Music and
@@ -18,6 +24,10 @@ via JitPack; tags are never moved.
   `source` string, stamped by the service with the id it asked. Serialized
   lyrics gain the field; older stored lyrics still decode, with the mapped
   default filling it in.
+- `:lyrics` repo builds now compile against SDK 37 by default (an OkHttp
+  5.5 Android artifact requirement; counted as Internal in the release
+  notes). JitPack publishing still passes compileSdk 36, so the published
+  artifact is unchanged.
 
 ## [0.1.0] - 2026-12-13
 

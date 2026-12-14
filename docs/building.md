@@ -56,10 +56,22 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
 
 ## Publishing a release (JitPack)
 
-1. Bump the version (above), update `CHANGELOG.md`, commit.
-2. Push `main` to `github.com/grayguava/sourcegato`.
-3. Tag exactly that version and push the tag: `git tag 0.1.1 && git push origin 0.1.1`.
-   Never move a tag.
+1. Bump the version (above), update `CHANGELOG.md`, commit. Release notes
+   themselves live in `.github/RELEASE_TEMPLATE.md`, not per commit: add a
+   line there as user-facing work lands, so notes are written from what
+   shipped instead of remembered at release time.
+2. Push `main` to `github.com/grayguava/sourcegato`. The `Draft release`
+   workflow runs on any change to the `version` file and opens a draft
+   GitHub release tagged with that version, notes copied from
+   `.github/RELEASE_TEMPLATE.md` with `<commit>`, `<previous>` and `<tag>`
+   substituted. It does nothing if a release for the tag already exists.
+   To backfill a draft by hand, run the workflow from the Actions tab
+   (`workflow_dispatch`, tag input optional).
+3. Review the draft, then publish it. Publishing creates the tag at the
+   draft's target commit; that is the tag JitPack builds. Never move a
+   tag, and do not retarget a published draft. After publishing, reset
+   `.github/RELEASE_TEMPLATE.md` to its empty skeleton and promote the
+   `CHANGELOG.md` `[Unreleased]` section to the shipped version.
 4. Watch the JitPack build for the tag (`jitpack.yml` runs the four
    `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).
 5. Verify from a clean project with only `google()`, `mavenCentral()` and
@@ -70,6 +82,29 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
 
 Consumers pin exact versions; no `+`, no branch dependencies. `0.x` while
 the API settles.
+
+## Release notes
+
+`.github/RELEASE_TEMPLATE.md` is the draft of the next release, not a blank
+form. Add the line as work lands, so the notes are written from what was
+actually shipped instead of remembered later. The workflow copies the file
+into the draft as it stands, replacing `<commit>`, `<previous>` and `<tag>`.
+
+First line: one sentence a consumer would repeat, impact before mechanism.
+Every bullet starts with the module in backticks, then what changed for the
+consumer. Write it the way you would say it out loud: the surface that
+changed, not the class that changed. The commit and the diff hold the
+detail. New artifact in this release: include its JitPack coordinate
+snippet.
+
+**Internal** is the exception and comes last: build changes, refactors, and
+dependency bumps that never reach a consumer get a line there too, so a
+release records the machinery it shipped with. Keep consumer-facing
+changes out of it. No em dashes or en dashes.
+
+`CHANGELOG.md` is the durable mirror. Promote its `[Unreleased]` section to
+the shipped version when the draft is published; the GitHub release page
+holds the same text as `.github/RELEASE_TEMPLATE.md` had it.
 
 ## Consuming from Legato (later, slow migration)
 
