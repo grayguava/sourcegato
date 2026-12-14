@@ -2,9 +2,12 @@
 
 [![JitPack](https://jitpack.io/v/grayguava/sourcegato.svg)](https://jitpack.io/#com.github.grayguava.sourcegato/sourcegato)
 
-Reusable Android/Kotlin library that sits between a music client and the
-providers that supply music data. The client talks to sourcegato-owned
-models and interfaces, never to a provider directly.
+One-stop provider layer for FOSS music apps: lyrics, artwork, artist
+images, song info, streams, and more, behind sourcegato-owned models and
+interfaces. The client never talks to a provider directly, even when an
+upstream library sits behind the boundary as a dependency. YouTube and
+YouTube Music are the priority today; other providers can join or leave
+over time without breaking the contracts.
 
 Built for Legato first and usable standalone by any music client. Modules
 are consumed separately: depend on exactly the modules you use, with no
