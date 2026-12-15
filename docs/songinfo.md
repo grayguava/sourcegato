@@ -96,8 +96,8 @@ every provider again.
 
 | Id constant | Provider | Supplies |
 |---|---|---|
-| `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Album, release date. Token-free documented API; strict title/artist/album/length match, requests gated to one every 3.1 s, matches and misses cached a day |
-| `MUSICBRAINZ` (`"musicbrainz"`) | MusicBrainz recording search | Album, release date, credits (mapped to one "Performed by" credit). Requests gated to one every 1.1 s per instance |
+| `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Album, release date. Token-free documented API; strict title/artist/album/length match, requests spaced to one every 3.1 s by `net.Http`, matches and misses cached a day |
+| `MUSICBRAINZ` (`"musicbrainz"`) | MusicBrainz recording search | Album, release date, credits (mapped to one "Performed by" credit). Requests spaced to one every 1.1 s by `net.Http` |
 | `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Not bundled in `0.1.1`; wire your own via `youtubeProvider` or wait for that module |
 
 Apple and MusicBrainz answers are partial by design: fields a provider

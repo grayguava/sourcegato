@@ -4,7 +4,6 @@ import com.grayguava.sourcegato.api.metadata.SongInfoQuery
 import com.grayguava.sourcegato.net.Http
 import java.text.Normalizer
 import java.util.Locale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
@@ -22,13 +21,11 @@ internal data class TrackMetadata(
 )
 
 /**
- * Recording lookup against MusicBrainz. Requests are gated to at most one a
- * second (their usage policy) and serialised per instance; matches and
- * misses are cached, network failures are never cached.
+ * Recording lookup against MusicBrainz. Request spacing is [`Http`]'s job;
+ * the lock here only serialises cache access. Matches and misses are
+ * cached, network failures are never cached.
  */
 internal class MusicBrainzSongInfo(private val http: Http) {
-    private val gate = Mutex()
-    private var last = 0L
     private val cache = object : LinkedHashMap<String, TrackMetadata?>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TrackMetadata?>?) = size > 200
     }
@@ -43,16 +40,10 @@ internal class MusicBrainzSongInfo(private val http: Http) {
         val url = "https://musicbrainz.org/ws/2/recording/".toHttpUrl().newBuilder()
             .addQueryParameter("query", searchQuery).addQueryParameter("fmt", "json")
             .addQueryParameter("limit", "10").build()
-        val response = politely { http.text(url.toString(), headers) }
+        val response = http.text(url.toString(), headers)
         val match = select(Json.parseToJsonElement(response).jsonObject, query)
         cache[key] = match
         match
-    }
-
-    private suspend fun <T> politely(block: suspend () -> T): T = gate.withLock {
-        val wait = 1_100L - (System.nanoTime() - last) / 1_000_000
-        if (wait > 0) delay(wait)
-        try { block() } finally { last = System.nanoTime() }
     }
 
     /** Reject ambiguity, different versions and duration/artist mismatches rather than invent credits. */

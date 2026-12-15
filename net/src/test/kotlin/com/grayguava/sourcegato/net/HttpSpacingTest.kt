@@ -1,0 +1,62 @@
+package com.grayguava.sourcegato.net
+
+import java.util.Collections
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HttpSpacingTest {
+
+    /** Records each request start (nanoTime) per host; answers offline. */
+    private class Recorder : okhttp3.Interceptor {
+        val starts = Collections.synchronizedList(mutableListOf<Pair<String, Long>>())
+
+        override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+            val request: Request = chain.request()
+            starts += request.url.host to System.nanoTime()
+            return Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("ok".toResponseBody("text/plain".toMediaType()))
+                .build()
+        }
+    }
+
+    private fun httpWith(recorder: Recorder) = Http(OkHttpClient.Builder().addInterceptor(recorder).build())
+
+    @Test
+    fun catalogueHostStartsAreSpaced() = runBlocking {
+        val recorder = Recorder()
+        val http = httpWith(recorder)
+        val url = "https://musicbrainz.org/ws/2/recording/?x=1"
+        val answers = (1..2).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
+        assertTrue(answers.all { it == "ok" })
+        val times = recorder.starts.filter { it.first == "musicbrainz.org" }.map { it.second }.sorted()
+        assertTrue("expected 2 starts, got $times", times.size == 2)
+        val gapMs = (times[1] - times[0]) / 1_000_000
+        assertTrue("starts ${gapMs}ms apart, want >= 1100ms", gapMs >= 1_100)
+    }
+
+    @Test
+    fun otherHostsAreNotSpaced() = runBlocking {
+        val recorder = Recorder()
+        val http = httpWith(recorder)
+        val url = "https://example.com/data"
+        val began = System.nanoTime()
+        (1..2).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
+        val totalMs = (System.nanoTime() - began) / 1_000_000
+        assertTrue("expected 2 starts, got ${recorder.starts}", recorder.starts.size == 2)
+        assertTrue("two unspaced calls took ${totalMs}ms, want < 1100ms", totalMs < 1_100)
+    }
+}

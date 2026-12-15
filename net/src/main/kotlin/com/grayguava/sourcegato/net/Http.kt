@@ -2,6 +2,9 @@ package com.grayguava.sourcegato.net
 
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -10,8 +13,28 @@ import okhttp3.Request
  * The one HTTP client sourcegato speaks through. It wraps the host app's own
  * [OkHttpClient] — injected, never a second pool — so DNS, connection pooling
  * and any app interceptors apply to source requests exactly as to the app's.
+ *
+ * Some catalogues allow only a polite request rate: musicbrainz.org at most
+ * one request start a second, itunes.apple.com one every 3.1 seconds. Those
+ * waits live here, per host, so every caller sharing this instance — bundled
+ * providers and the host's own lookups alike — is covered by one timer. The
+ * wait holds only a clock lock, never the request itself: spaced requests
+ * still run in parallel. All other hosts are never spaced.
  */
 public class Http(public val client: OkHttpClient) {
+
+    /** Hosts with a minimum gap between consecutive request starts, in ms. */
+    private val spacingMs = mapOf(
+        "musicbrainz.org" to 1_100L,
+        "itunes.apple.com" to 3_100L,
+    )
+
+    private class HostClock {
+        val lock = Mutex()
+        var lastStartMs = 0L
+    }
+
+    private val clocks = HashMap<String, HostClock>()
 
     /**
      * A GET whose answer is read as text, bounded so an endless or enormous
@@ -26,6 +49,7 @@ public class Http(public val client: OkHttpClient) {
     public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String =
         withContext(Dispatchers.IO) {
             val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+            awaitTurn(request.url.host)
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
                 val stream = response.body.byteStream()
@@ -42,4 +66,21 @@ public class Http(public val client: OkHttpClient) {
                 answer.toByteArray().toString(Charsets.UTF_8)
             }
         }
+
+    /**
+     * Waits until [host] may be knocked again, then stamps the knock. The
+     * stamp is taken just before executing, failed requests included (the
+     * server saw them); a caller cancelled while waiting stamps nothing.
+     * Hosts without a spacing rule never wait.
+     */
+    private suspend fun awaitTurn(host: String) {
+        val spacing = spacingMs[host] ?: return
+        val clock = synchronized(clocks) { clocks.getOrPut(host) { HostClock() } }
+        clock.lock.withLock {
+            val now = System.nanoTime() / 1_000_000
+            val wait = spacing - (now - clock.lastStartMs)
+            if (clock.lastStartMs != 0L && wait > 0) delay(wait)
+            clock.lastStartMs = System.nanoTime() / 1_000_000
+        }
+    }
 }

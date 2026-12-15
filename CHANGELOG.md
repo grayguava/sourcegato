@@ -5,6 +5,16 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
+### Changed
+
+- `:net`: `Http` now spaces request starts per polite-rate host
+  (musicbrainz.org at least 1100ms apart, itunes.apple.com at least
+  3100ms; all other hosts unspaced), so every caller sharing one instance
+  is covered by one timer per host. The per-provider timers in
+  `:songinfo` are gone; spacing comes from `Http`.
+
 ## [0.1.1] - 2026-12-14
 
 Adds `:songinfo` (credits and metadata from Apple Music and MusicBrainz),

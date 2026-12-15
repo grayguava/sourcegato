@@ -5,7 +5,6 @@ import com.grayguava.sourcegato.net.Http
 import java.text.Normalizer
 import java.time.Instant
 import java.util.Locale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
@@ -42,14 +41,14 @@ internal data class AppleRelease(
 
 /**
  * Track metadata from Apple's iTunes Search API, matched strictly on title,
- * artist, album and length. Requests are gated to one every 3.1 seconds and
- * both matches and misses are cached for a day per instance.
+ * artist, album and length. Request spacing is [`Http`]'s job; the gate here
+ * only serialises cache access. Both matches and misses are cached for a day
+ * per instance.
  */
 internal class AppleSongInfo(private val http: Http) {
     private data class Entry(val value: AppleTrackMetadata?, val release: AppleRelease?, val at: Long)
     internal data class Candidate(val track: AppleTrackMetadata, val albumId: Long?, val artworkUrl: String?)
     private val gate = Mutex()
-    private var lastRequest = 0L
     private val cache = object : LinkedHashMap<String, Entry>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 200
     }
@@ -70,14 +69,11 @@ internal class AppleSongInfo(private val http: Http) {
         var track: AppleTrackMetadata? = null
         var release: AppleRelease? = null
         for (store in listOf(storefront, "US").distinct()) {
-            val elapsed = System.nanoTime() / 1_000_000 - lastRequest
-            if (lastRequest != 0L && elapsed < 3_100) delay(3_100 - elapsed)
             val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
                 .addQueryParameter("term", "${query.title} ${query.artist}")
                 .addQueryParameter("country", store).addQueryParameter("media", "music")
                 .addQueryParameter("entity", "song").addQueryParameter("limit", "25").build()
-            val response = try { http.text(url.toString()) }
-                finally { lastRequest = System.nanoTime() / 1_000_000 }
+            val response = http.text(url.toString())
             val found = candidates(Json.parseToJsonElement(response).jsonObject, query)
             track = track ?: single(found)
             release = release ?: releaseOf(found, store)

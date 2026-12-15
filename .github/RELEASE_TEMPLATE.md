@@ -7,23 +7,11 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-Adds `:songinfo` (credits and metadata from Apple Music and MusicBrainz), and gives every `:lyrics` result a stable `sourceId` alongside its display name.
-
-```kotlin
-implementation("com.github.grayguava.sourcegato:songinfo:0.1.1")
-```
-
-### Added
-
-- `:songinfo`: credits and metadata behind `SongInfoService`, with per-field stable source ids on `SongInfo` (`albumSourceId`, `releaseDateSourceId`, `playsSourceId`, `creditsSourceId`, `lengthSourceId`) and failed providers listed by id in `SongInfo.failed`. YouTube credits arrive with the future youtube platform module behind the same provider interface, as `youtubeProvider`.
+Spacing for polite-rate catalogues now lives in `Http`, so every caller sharing one instance is covered by one timer.
 
 ### Changed
 
-- `:lyrics`: `Lyrics` results now carry a stable `sourceId` alongside the display `source` string, stamped by the service with the id it asked. Serialized lyrics gain the field; older stored lyrics still decode, with the mapped default filling it in.
-
-### Internal
-
-- `:lyrics`: repo builds now compile against SDK 37 by default (an OkHttp 5.5 Android artifact requirement). JitPack publishing still passes compileSdk 36, so the published artifact is unchanged.
+- `:net`: `Http` spaces request starts per host (musicbrainz.org at least 1100ms apart, itunes.apple.com at least 3100ms; all other hosts unspaced), so a host app's own lookups to those catalogues can share the same instance as the bundled providers without bursting past the shops' limits.
 
 **Commit**:
 ```

@@ -96,8 +96,8 @@ skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.1.1` in preparation (adds `:songinfo`); `0.1.0` published on
-JitPack with lyrics only.
+Status: `0.1.2` in preparation (per-host request spacing in `:net`);
+`0.1.1` published with `:songinfo`.
 
 ## What this is not
 
