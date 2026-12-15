@@ -27,10 +27,10 @@ aggregator artifact.
 | Lyrics | lrc.red; Paxsenix (Apple Music); LRCLIB; LyricsPlus; Better Lyrics; SimpMusic; KuGou; NetEase; Unison |
 | Song info | Apple Music (iTunes Search API); MusicBrainz |
 
-## Lyrics
+## Quick start
 
-Add JitPack to your repositories, then depend on `:lyrics`. `:api` and
-`:net` arrive transitively, so consumers normally add nothing else:
+Add JitPack, then depend on the modules you use. `:api` and `:net` arrive
+transitively. Setup and API details live in the guides below.
 
 ```kotlin
 repositories {
@@ -39,52 +39,9 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.1.1")
+implementation("com.github.grayguava.sourcegato:lyrics:0.1.2")
+implementation("com.github.grayguava.sourcegato:songinfo:0.1.2")
 ```
-
-Requirements: Android `minSdk 26`, compileSdk 37 or later (an OkHttp 5.5
-requirement), Kotlin, and an `OkHttpClient` of your own to inject. Share
-the client your player already uses instead of letting the library build a
-second pool.
-
-Create one service per process, inject your shared client, and set your
-source order in the config:
-
-```kotlin
-val service = LyricsService(
-    config = LyricsConfig(
-        // Your order is the priority order; switch any source off here.
-        sources = listOf(
-            SourceToggle(LyricsSources.LRC_RED),
-            SourceToggle(LyricsSources.LRCLIB),
-            SourceToggle(LyricsSources.KUGOU, enabled = false),
-        ),
-        preferWordSynced = true, // keep looking past line-synced answers, or not
-    ),
-    http = Http(sharedOkHttpClient), // your client, never a second pool
-    // logger = ...,            // optional SourceLogger sink
-    // captionProvider = ...,   // optional; wired by the future youtube module
-)
-
-val lyrics: Lyrics? = service.lyricsFor(videoId, title, artist, durationMs)
-
-// Best-so-far, then better ones as slow sources land (plain -> line -> word sync):
-service.lyricsUpdates(videoId, title, artist, durationMs).collect { update -> /* show */ }
-
-// Every source's answer, for a source-picker UI; a per-song pick is stored
-// by the app and passed back as chosenSourceId.
-service.everySource(videoId, title, artist, durationMs).collect { (sourceId, result) -> }
-
-val stored = lyrics?.let(LyricsJson::encode) // unknown-key tolerant on decode
-```
-
-Answers are `Lyrics.Synced` (timed lines, per-word timing where the source
-has it, duet voices, backing vocals, song parts, cross-source auto-offset)
-or `Lyrics.Plain`. Bundled sources, in default order: lrc.red, Paxsenix
-(Apple Music), LRCLIB, LyricsPlus, Better Lyrics, SimpMusic, KuGou,
-NetEase, Unison. Video-id-based sources (SimpMusic, Unison, captions) are
-skipped for `local:` ids. Helpers ship too: `LrcParser`, `Romanizer`,
-`JapaneseReadings`, `instrumentalGaps`, `activeIndex`, `TrackNameCleaner`.
 
 ## Documentation
 

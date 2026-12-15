@@ -19,6 +19,11 @@ implementation("com.github.grayguava.sourcegato:lyrics:0.1.1")
 
 `:api` and `:net` come in transitively; publish nothing else by hand.
 
+Requirements: Android `minSdk 26`, compileSdk 37 or later (an OkHttp 5.5
+requirement), Kotlin, and an `OkHttpClient` of your own to inject. Share
+the client your player already uses instead of letting the library build a
+second pool.
+
 ## Constructing the service
 
 One instance per process is the intended use. It is thread-safe, keeps
