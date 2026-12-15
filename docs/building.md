@@ -31,23 +31,25 @@ To try the artifacts from another project without publishing:
 ./gradlew :api:publishReleasePublicationToMavenLocal \
           :net:publishReleasePublicationToMavenLocal \
           :lyrics:publishReleasePublicationToMavenLocal \
-          :songinfo:publishReleasePublicationToMavenLocal
+          :songinfo:publishReleasePublicationToMavenLocal \
+          :artwork:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.1.3` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
 
 - `:api` is pure Kotlin/JVM (coroutines + serialization only, no Android
-  deps); `:net` is pure Kotlin/JVM + OkHttp. Only `:lyrics` is an Android
-  library (minSdk 26) because `Romanizer` uses `android.icu`.
+  deps); `:net` is pure Kotlin/JVM + OkHttp. Only `:lyrics` and `:artwork`
+  are Android libraries (minSdk 26): `Romanizer` uses `android.icu`, and
+  the artist-photo pin store wraps `SharedPreferences`.
 - `explicitApi()` is on everywhere: new public declarations must say so.
 - No `com.grayguava.legato` import anywhere; no mutable-state `object` in
   `:api` or the service layer. Providers are internal; consumers see
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
-  clean module names (`api`, `net`, `lyrics`, `songinfo`). One master
+  clean module names (`api`, `net`, `lyrics`, `songinfo`, `artwork`). One master
   version covers
   the whole project: the root `version` file. Every module inherits it
   and publishes `project.version`, and the release tag carries the same
@@ -72,7 +74,7 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.1.1` with
    tag, and do not retarget a published draft. After publishing, reset
    `.github/RELEASE_TEMPLATE.md` to its empty skeleton and promote the
    `CHANGELOG.md` `[Unreleased]` section to the shipped version.
-4. Watch the JitPack build for the tag (`jitpack.yml` runs the four
+4. Watch the JitPack build for the tag (`jitpack.yml` runs the five
    `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).
 5. Verify from a clean project with only `google()`, `mavenCentral()` and
    `maven("https://jitpack.io")`: depend on

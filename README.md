@@ -19,6 +19,7 @@ aggregator artifact.
 | `:net` | `Http`, wrapping the host app's own injected `OkHttpClient`. |
 | `:lyrics` | Synced/plain lyrics from nine sources, with vetting and cross-source timing correction. |
 | `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
+| `:artwork` | Album covers, artist photos, and playback art, with per-result source ids. |
 
 ## Supported sources
 
@@ -26,6 +27,7 @@ aggregator artifact.
 |---|---|
 | Lyrics | lrc.red; Paxsenix (Apple Music); LRCLIB; LyricsPlus; Better Lyrics; SimpMusic; KuGou; NetEase; Unison |
 | Song info | Apple Music (iTunes Search API); MusicBrainz |
+| Artwork | Apple Music; Deezer; Cover Art Archive (through MusicBrainz) |
 
 ## Quick start
 
@@ -39,8 +41,9 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.1.2")
-implementation("com.github.grayguava.sourcegato:songinfo:0.1.2")
+implementation("com.github.grayguava.sourcegato:lyrics:0.1.3")
+implementation("com.github.grayguava.sourcegato:songinfo:0.1.3")
+implementation("com.github.grayguava.sourcegato:artwork:0.1.3")
 ```
 
 ## Documentation
@@ -49,12 +52,14 @@ implementation("com.github.grayguava.sourcegato:songinfo:0.1.2")
   helpers, custom providers, captions.
 - [Songinfo guide](docs/songinfo.md): credits and metadata lookup, merged
   fields, and which provider supplied each field.
+- [Artwork guide](docs/artwork.md): cover lookup, artist photos, `artworkAt`
+  sizing, playback art, custom providers.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.1.2` in preparation (per-host request spacing in `:net`);
-`0.1.1` published with `:songinfo`.
+Status: `0.1.3` in preparation (adds `:artwork`); `0.1.2` published with
+per-host request spacing in `:net`.
 
 ## What this is not
 

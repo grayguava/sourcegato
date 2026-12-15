@@ -2,19 +2,19 @@
 
 ## Status
 
-- Modules in code: `api`, `net`, `lyrics`, `songinfo`.
-- Published: `0.1.1` tagged (`73609cb`). `0.1.2` in repo (`version` file),
-  not yet tagged: the `net.Http` per-host spacing fix (1100ms/3100ms).
+- Modules in code: `api`, `net`, `lyrics`, `songinfo`, `artwork`.
+- Published: `0.1.2` tagged (`e40cfd7`). `0.1.3` in repo (`version` file),
+  not yet tagged: adds `:artwork`.
   Release CI mirrors Legato (`.github/workflows/draft-release.yml` drafts
   whenever `version` changes on main); publishing the draft creates the tag.
-- Overall: roughly 40% by effort. Foundation, publishing pipeline, lyrics,
-  and songinfo are done. Artwork and the platform modules are the rest.
+- Overall: roughly 60% by effort. Foundation, publishing pipeline, lyrics,
+  songinfo, and artwork are done. The platform modules (youtube first) are
+  the rest.
 
 ## Remaining modules
 
-1. `artwork`: covers, artist photos, playback artwork.
-2. Platform modules, YouTube first (see design decision below).
-3. Optional, undecided: `subsonic`, `local`. Not counted.
+1. Platform modules, YouTube first (see design decision below).
+2. Optional, undecided: `subsonic`, `local`. Not counted.
 
 ## Design decision: platform modules, not a streams module
 

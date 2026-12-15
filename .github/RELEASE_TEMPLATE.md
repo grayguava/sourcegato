@@ -7,11 +7,19 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-Spacing for polite-rate catalogues now lives in `Http`, so every caller sharing one instance is covered by one timer.
+Adds `:artwork`: album covers, artist photos, and playback art, with a stable source id on every result.
+
+```kotlin
+implementation("com.github.grayguava.sourcegato:artwork:0.1.3")
+```
+
+### Added
+
+- `:artwork`: `CoverService` over Apple Music, Deezer, and the Cover Art Archive (through MusicBrainz), with consumer-owned source order and a per-source cache. The YouTube Music slot stands in the order as the "keep your own cover" marker until the youtube platform module fills it. Artist header art (`ArtistArt`), the day-pinned photo store, `PlaybackArtwork`, and `artworkAt` host sizing ship alongside.
 
 ### Changed
 
-- `:net`: `Http` spaces request starts per host (musicbrainz.org at least 1100ms apart, itunes.apple.com at least 3100ms; all other hosts unspaced), so a host app's own lookups to those catalogues can share the same instance as the bundled providers without bursting past the shops' limits.
+- `:net`: per-host request spacing (musicbrainz.org at least 1100ms apart, itunes.apple.com at least 3100ms) now also covers artwork lookups, since the artwork providers share the same `Http` instance.
 
 **Commit**:
 ```

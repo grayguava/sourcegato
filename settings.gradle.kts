@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sourcegato"
-include(":api", ":net", ":lyrics", ":songinfo")
+include(":api", ":net", ":lyrics", ":songinfo", ":artwork")

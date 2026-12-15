@@ -5,6 +5,25 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-15
+
+Adds `:artwork`: album covers from Apple Music, Deezer, and the Cover Art
+Archive (through MusicBrainz), artist photos, and playback art, all with
+per-result stable source ids. Release notes in `.github/RELEASE_TEMPLATE.md`.
+
+### Added
+
+- `:artwork` module: `CoverService` (scalar-in, consumer-owned source
+  order, per-source disk cache, `everySource` picker feed) over Apple,
+  Deezer, and Cover Art Archive providers, with the YouTube Music
+  "keep your own cover" marker in the order. YouTube sleeves arrive with
+  the future youtube platform module behind the same provider slot.
+- `api/artwork`: `CoverRequest`/`CoverAnswer`/`CoverProvider`,
+  `ArtworkConfig` (ordered, enable/disable-able source list),
+  `ArtistArt`/`ArtistArtProvider`, `artworkAt` host sizing with the
+  `ROW_ART_PX`/`CARD_ART_PX`/`HEADER_ART_PX`/`NOTIFICATION_ART_PX`/
+  `PLAYER_ART_PX` ladder, `ArtistPhotos` pin store, `PlaybackArtwork`.
+
 ## [0.1.2] - 2026-12-15
 
 ### Changed
