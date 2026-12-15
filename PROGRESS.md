@@ -3,7 +3,7 @@
 ## Status
 
 - Modules in code: `api`, `net`, `lyrics`, `songinfo`, `artwork`.
-- Published: `0.1.2` tagged (`e40cfd7`). `0.1.3` in repo (`version` file),
+- Published: `0.1.2` tagged (`e40cfd7`). `0.2.0` in repo (`version` file),
   not yet tagged: adds `:artwork`.
   Release CI mirrors Legato (`.github/workflows/draft-release.yml` drafts
   whenever `version` changes on main); publishing the draft creates the tag.

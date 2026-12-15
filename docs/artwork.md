@@ -12,7 +12,7 @@ and every result names its supplier by stable id (`sourceId`).
 
 ## Dependency
 
-`:artwork` first ships in `0.1.3`.
+`:artwork` first ships in `0.2.0`.
 
 ```kotlin
 repositories {
@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.1.3")
+implementation("com.github.grayguava.sourcegato:artwork:0.2.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.

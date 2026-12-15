@@ -5,7 +5,7 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
-## [0.1.3] - 2026-12-15
+## [0.2.0] - 2026-12-15
 
 Adds `:artwork`: album covers from Apple Music, Deezer, and the Cover Art
 Archive (through MusicBrainz), artist photos, and playback art, all with

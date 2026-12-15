@@ -10,7 +10,7 @@ Sections with nothing to say are deleted, not left empty.
 Adds `:artwork`: album covers, artist photos, and playback art, with a stable source id on every result.
 
 ```kotlin
-implementation("com.github.grayguava.sourcegato:artwork:0.1.3")
+implementation("com.github.grayguava.sourcegato:artwork:0.2.0")
 ```
 
 ### Added
