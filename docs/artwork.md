@@ -87,7 +87,7 @@ cached and is asked again next time.
 | Id constant | Provider | Supplies |
 |---|---|---|
 | `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Cover up to 3000px; matches only when title, credited artist, length and album all agree, and on one album. Only asked when the length is known |
-| `YOUTUBE_MUSIC` (`"youtube_music"`) | The song's own cover, future `youtube` module | Answers "already there" today. A real sleeve lookup fills this slot later via `youtubeProvider`; until then it is the keep-your-own-cover marker in the order |
+| `YOUTUBE_MUSIC` (`"youtube_music"`) | The song's own cover via `:youtube` | "Already there" (known length) or None; wire `YoutubeMusicCover` from `:youtube` as `youtubeProvider` |
 | `DEEZER` (`"deezer"`) | Deezer public search | Cover up to 1200px; title/artist/length within 3s, same album when named. Only asked when the length is known |
 | `COVER_ART_ARCHIVE` (`"cover_art_archive"`) | Cover Art Archive through MusicBrainz | Front cover up to 1200px from official releases (compilations, DJ mixes, live, remix, mixtape and demo releases skipped), existence probed before use |
 

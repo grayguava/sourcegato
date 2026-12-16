@@ -1,10 +1,27 @@
 # Browse and streams guide
 
 Platform surfaces in `api`: `Track`, `api/browse` (search/browse/pages),
-`api/audio` + `api/video` (stream resolution). Impls arrive per platform
-module (`youtube` first); until then these contracts are what consumers
-code against. Package root: `com.grayguava.sourcegato.api` (+ `.browse`,
-`.audio`, `.video`).
+`api/audio` + `api/video` (stream resolution), implemented by `:youtube`
+(YouTube/YouTube Music). Package root: `com.grayguava.sourcegato.api`
+(+ `.browse`, `.audio`, `.video`).
+
+## Wiring `:youtube`
+
+One shared `Http` instance feeds everything:
+
+```kotlin
+val http = Http(sharedOkHttpClient)
+val innertube = Innertube(http, logger)
+val browse = YoutubeBrowse(innertube)
+val streams = YoutubeStreams(StreamResolver(http, innertube, innerTubeX, logger))
+val captions = YoutubeCaptions(innertube, http)
+```
+
+The provider slots in the other modules take these directly:
+`LyricsService(captionProvider = captions, ...)`,
+`SongInfoService(youtubeProvider = YoutubeSongInfo(innertube, http), ...)`,
+`CoverService(youtubeProvider = YoutubeMusicCover(), ...)`, and
+`YoutubeMusicLyricsProvider(innertube)` as a lyrics custom provider.
 
 ## Track
 
