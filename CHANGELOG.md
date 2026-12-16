@@ -5,54 +5,6 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-16
-
-### Added
-
-- `:youtube`: stream resolution behind `api/audio` + `api/video`.
-  `StreamResolver` (player-client walk with refusal/verdict caches, InnerTubeX
-  engine alternation, NewPipe extraction failsafe, probed URLs),
-  `InnerTubeXResolver`, `SignatureSolver` (signature/`n` solving via
-  NewPipe), `FormatRanking`, PoToken WebView generation, and the
-  `YoutubeStreams` facade (`AudioSource`/`VideoSource`, download ladder,
-  typed `SourceException` mapping). NewPipeExtractor ships stripped (its
-  `Utils` replaced by the vendored patched copy) as the `youtube-newpipe`
-  artifact so consumers resolve it from POMs.
-- `:youtube`: `LoudnessStore` interface for durable loudness backing
-  (host-owned storage); resolver statistics (stream picked / engine) are
-  constructor callbacks instead of app globals.
-
-## [0.8.0] - 2026-12-16
-
-### Added
-
-- `:youtube`: `Innertube` client instance (session cookie, visitor data,
-  session scope, channel selection; Ktor over the injected `OkHttpClient`)
-  and `YoutubeBrowse` implementing `api/browse` (`BrowseProvider`):
-  search/home/moods/artist/playlist/watch-queue/account surfaces with
-  kind-namespaced opaque continuations. Transport failures surface as
-  typed `SourceException`/`SourceError`.
-
-## [0.7.0] - 2026-12-16
-
-### Added
-
-- `:youtube` module (new): pure Innertube parsing behind the `api` browse
-  models — `InnertubeParser` (search/home/artist/playlist/library pages,
-  watch queue, account, library/ownership reads), `Captions` (caption
-  track picking, XML/JSON3 body → synced lines, lyrics-likeness vetting),
-  `WatchPage` (watch-page plays/date/length, credits page parsing and
-  endpoint hunt). No fetching yet; the client and stream resolution land
-  in following slices. `spreadWords`/`singingMs` moved to `api/lyrics`
-  (pure helpers, shared by lyrics and captions); `LrcParser.spreadWords`
-  delegates, unchanged behavior.
-
-### Changed
-
-- `:api`: `HomeShelf.personal` and `UserPlaylist.subtitle` added (fields
-  the youtube parser already produces); `UserPlaylist` simplified to
-  playlistId/title/subtitle/thumbnailUrl with derived `browseId`.
-
 ## [0.6.0] - 2026-12-16
 
 ### Added
@@ -63,7 +15,36 @@ via JitPack; tags are never moved.
   `PlaylistPage`, account/library types, `SearchFilter`, continuations
   opaque), `api/audio` + `api/video` (`AudioSource`/`VideoSource`,
   `StreamInfo`, `StreamQuality`), and `StreamRouter` dispatching by
-  `sourceId`. Platform implementations land in the following slices.
+  `sourceId`.
+- `:youtube` module (new): the YouTube/YouTube Music platform.
+  `InnertubeParser` (search/home/artist/playlist/library pages, watch
+  queue, account, library/ownership reads), `Captions` (caption track
+  picking, XML/JSON3 body → synced lines, lyrics-likeness vetting),
+  `WatchPage` (watch-page plays/date/length, credits page parsing and
+  endpoint hunt), the `Innertube` client instance (session cookie, visitor
+  data, session scope, channel selection; Ktor over the injected
+  `OkHttpClient`), `YoutubeBrowse` (`BrowseProvider` with kind-namespaced
+  opaque continuations), and stream resolution behind
+  `api/audio` + `api/video`: `StreamResolver` (player-client walk with
+  refusal/verdict caches, InnerTubeX engine alternation, NewPipe extraction
+  failsafe, probed URLs), `InnerTubeXResolver`, `SignatureSolver`
+  (signature/`n` solving via NewPipe), `FormatRanking`, PoToken WebView
+  generation, and the `YoutubeStreams` facade (`AudioSource`/`VideoSource`,
+  download ladder, typed `SourceException` mapping). NewPipeExtractor is
+  bundled stripped into the AAR (its `Utils` replaced by the vendored
+  patched copy) so consumers never resolve the upstream artifact.
+  `spreadWords`/`singingMs` moved to `api/lyrics` (pure helpers, shared by
+  lyrics and captions); `LrcParser.spreadWords` delegates, unchanged
+  behavior. `LoudnessStore` interface for durable loudness backing
+  (host-owned storage); resolver statistics are constructor callbacks
+  instead of app globals. Transport failures surface as typed
+  `SourceException`/`SourceError`.
+
+### Changed
+
+- `:api`: `HomeShelf.personal` and `UserPlaylist.subtitle` added;
+  `UserPlaylist` simplified to playlistId/title/subtitle/thumbnailUrl with
+  derived `browseId`.
 
 ## [0.5.0] - 2026-12-16
 

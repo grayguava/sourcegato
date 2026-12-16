@@ -1,16 +1,16 @@
 /*
  * Vendored verbatim from NewPipeExtractor v0.27.1 (GPL-3.0-or-later), the version
- * pinned in youtube-newpipe/build.gradle.kts, and then changed in exactly two places:
+ * pinned in youtube/build.gradle.kts, and then changed in exactly two places:
  * [encodeUrlUtf8] and [decodeUrlUtf8]. Nothing else in this file differs from
  * upstream, deliberately — see the note on those two methods for why the copy
  * exists at all, and keep any future edits confined to them so the file stays
  * diffable against the tag it came from.
  *
- * This copy does not merely sit alongside the jar's: the :youtube-newpipe
- * module's strip task removes Utils.class from the NewPipeExtractor artifact
- * before publishing, because two definitions of one class cannot both reach
- * dex merging in a release build. Removing that strip task breaks consumers'
- * release builds, not just this file.
+ * This copy does not merely sit alongside the jar's: the strip task in
+ * youtube/build.gradle.kts removes Utils.class from the NewPipeExtractor
+ * artifact before bundling it into the AAR, because two definitions of one
+ * class cannot both reach dex merging in a release build. Removing that
+ * strip task breaks consumers' release builds, not just this file.
  *
  * Upstream:
  * https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/extractor/src/main/java/org/schabi/newpipe/extractor/utils/Utils.java

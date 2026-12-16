@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sourcegato"
-include(":api", ":net", ":lyrics", ":songinfo", ":artwork", ":youtube", ":youtube-newpipe")
+include(":api", ":net", ":lyrics", ":songinfo", ":artwork", ":youtube")

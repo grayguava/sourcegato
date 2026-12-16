@@ -49,13 +49,43 @@ kotlin {
  * file for why). A release build merges every input into one dex set, where
  * D8 rejects the duplicate type outright, so the library's copy is stripped
  * from its jar before it reaches dexing, leaving exactly one definition.
- * The stripped jar is the `:youtube-newpipe` module's published artifact;
- * this module depends on it normally so it lands in the POM.
+ *
+ * The stripped jar is bundled into this module's AAR (`jniLibs`-style jar
+ * packaging below) rather than published as a dependency, so consumers never
+ * resolve the unstripped upstream artifact. NewPipe's own transitives are
+ * declared here so they land in the POM.
+ *
+ * The artifact is resolved on its own and non-transitive purely to re-jar it.
  */
+val newPipeExtractorRaw: Configuration by configurations.creating {
+    isTransitive = false
+    isCanBeConsumed = false
+}
+dependencies {
+    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+}
 
+val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>(
+    "stripNewPipeExtractorUtils"
+) {
+    archiveFileName.set("NewPipeExtractor-v0.27.1-noutils.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("stripped-libs"))
+    // `elements` keeps resolution lazy: the jar is only opened when this task runs,
+    // not while Gradle configures the build.
+    from(newPipeExtractorRaw.elements.map { jars -> jars.map { zipTree(it.asFile) } }) {
+        exclude("org/schabi/newpipe/extractor/utils/Utils.class")
+        exclude("org/schabi/newpipe/extractor/utils/Utils\$*.class")
+    }
+}
+
+// The stripped jar is a files() dependency: AGP bundles it into the AAR's
+// libs/ (so it dexes with the module) and Gradle simply omits files() deps
+// from the published POM. Consumers never resolve the upstream artifact.
 dependencies {
     api(project(":api"))
     api(project(":net"))
+
+    implementation(files(newPipeExtractorStripped.map { it.archiveFile.get().asFile }))
 
     // Innertube client. Ktor stays inside this module: consumers never see it.
     api("io.ktor:ktor-client-core:3.6.2")
@@ -68,9 +98,13 @@ dependencies {
     // InnerTubeX: a second stream extractor (client catalog, cipher tiers, PoTokens).
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
 
-    // Stream resolution: NewPipe solves YouTube's signature + `n` throttling.
-    // The stripped artifact (and NewPipe's own transitives) come via here.
-    implementation(project(":youtube-newpipe"))
+    // NewPipeExtractor's own dependencies (declared by hand since the raw
+    // artifact is resolved non-transitive purely to re-jar it).
+    implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+    implementation("com.google.protobuf:protobuf-javalite:4.36.2")
+    implementation("org.mozilla:rhino:1.8.1")
+    implementation("org.mozilla:rhino-engine:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
