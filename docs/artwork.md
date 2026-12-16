@@ -12,7 +12,7 @@ and every result names its supplier by stable id (`sourceId`).
 
 ## Dependency
 
-`:artwork` first ships in `0.2.0`.
+`:artwork` first ships in `0.3.0`.
 
 ```kotlin
 repositories {
@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.2.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.3.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -112,7 +112,9 @@ Deezer and the archive 1200px; a 500px-only archive cover stays 500px).
 ```kotlin
 // What Apple shows at the top of an artist page: hero photo (or looping
 // clip), aspect, and the colour behind it, ready to match a page to.
-val art: ArtistArt? = appleArtistArt.art(artistName)
+// Bundled Apple art by default; override via the artistArtProvider slot.
+val art: ArtistArt? = service.artistArt(artistName)
+val known: ArtistArt? = service.cachedArtistArt(artistName)
 
 // Pin the photo a page showed, by browse id, for a day, so revisits show
 // the same picture instead of re-choosing.
@@ -122,8 +124,8 @@ photos.pin(browseId, url)        // keeps first for the day
 photos.upgrade(browseId, url)    // swaps in a downloaded better photo
 ```
 
-`AppleArtistArtProvider` answers with id `"apple"`; answers and misses are
-remembered for the session, failed requests are not.
+The bundled Apple provider answers with id `"apple"`; answers and misses
+are remembered for the session, failed requests are not.
 
 ## Playback art
 

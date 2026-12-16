@@ -2,12 +2,15 @@ package com.grayguava.sourcegato.artwork
 
 import com.grayguava.sourcegato.api.SourceLogger
 import com.grayguava.sourcegato.api.TrackNameCleaner
+import com.grayguava.sourcegato.api.artwork.ArtistArt
+import com.grayguava.sourcegato.api.artwork.ArtistArtProvider
 import com.grayguava.sourcegato.api.artwork.ArtworkConfig
 import com.grayguava.sourcegato.api.artwork.ArtworkSources
 import com.grayguava.sourcegato.api.artwork.CoverAnswer
 import com.grayguava.sourcegato.api.artwork.CoverProvider
 import com.grayguava.sourcegato.api.artwork.CoverRequest
 import com.grayguava.sourcegato.api.artwork.SourceToggle
+import com.grayguava.sourcegato.artwork.providers.AppleArtistArtProvider
 import com.grayguava.sourcegato.artwork.providers.AppleCover
 import com.grayguava.sourcegato.artwork.providers.CoverArtArchiveCover
 import com.grayguava.sourcegato.artwork.providers.DeezerCover
@@ -50,6 +53,7 @@ public class CoverService(
     private val logger: SourceLogger = SourceLogger.None,
     private val userAgent: String = "sourcegato (https://github.com/grayguava/sourcegato)",
     youtubeProvider: CoverProvider? = null,
+    artistArtProvider: ArtistArtProvider? = null,
 ) {
     private val bundled: Map<String, CoverProvider> = mapOf<String, CoverProvider>(
         ArtworkSources.APPLE to AppleCover(http),
@@ -58,6 +62,10 @@ public class CoverService(
         ArtworkSources.COVER_ART_ARCHIVE to CoverArtArchiveCover(http, userAgent),
     )
     private val ordered: List<CoverProvider> = resolveCoverOrder(config, bundled)
+
+    /** The artist-photo source behind [artistArt]; bundled Apple art by default. */
+    private val artistArtSource: ArtistArtProvider =
+        artistArtProvider ?: AppleArtistArtProvider(http)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cache = ConcurrentHashMap<String, String>()
@@ -161,6 +169,24 @@ public class CoverService(
         }
         return null
     }
+
+    /**
+     * The header art for [artistName] (hero photo or looping clip, with the
+     * colour behind it), or null when the source has none or could not be
+     * asked. Never throws. Answers, misses included, are remembered for the
+     * session by the provider; a failed request is not.
+     */
+    public suspend fun artistArt(artistName: String): ArtistArt? =
+        runCatching { artistArtSource.art(artistName) }
+            .onFailure { logger.w("covers", "artist art lookup failed for $artistName", it) }
+            .getOrNull()
+
+    /**
+     * What is already known for [artistName] without asking: the session
+     * answer, or null when never asked (or when the source has none).
+     */
+    public fun cachedArtistArt(artistName: String): ArtistArt? =
+        (artistArtSource as? AppleArtistArtProvider)?.cached(artistName)
 
     /**
      * Every enabled provider's answer, as each comes in, for a picker UI.

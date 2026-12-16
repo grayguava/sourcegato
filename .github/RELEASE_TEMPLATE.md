@@ -7,15 +7,15 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-Adds `:artwork`: album covers, artist photos, and playback art, with a stable source id on every result.
+Adds `:artwork`: album covers, artist photos, and playback art, with a stable source id on every result. Artist header art is reachable through `CoverService` (bundled Apple art by default).
 
 ```kotlin
-implementation("com.github.grayguava.sourcegato:artwork:0.2.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.3.0")
 ```
 
 ### Added
 
-- `:artwork`: `CoverService` over Apple Music, Deezer, and the Cover Art Archive (through MusicBrainz), with consumer-owned source order and a per-source cache. The YouTube Music slot stands in the order as the "keep your own cover" marker until the youtube platform module fills it. Artist header art (`ArtistArt`), the day-pinned photo store, `PlaybackArtwork`, and `artworkAt` host sizing ship alongside.
+- `:artwork`: `CoverService` over Apple Music, Deezer, and the Cover Art Archive (through MusicBrainz), with consumer-owned source order and a per-source cache. The YouTube Music slot stands in the order as the "keep your own cover" marker until the youtube platform module fills it. `CoverService.artistArt()` / `cachedArtistArt()` expose Apple header art (hero photo or looping clip, with its background colour) through an `artistArtProvider` slot. The day-pinned photo store, `PlaybackArtwork`, and `artworkAt` host sizing ship alongside.
 
 ### Changed
 

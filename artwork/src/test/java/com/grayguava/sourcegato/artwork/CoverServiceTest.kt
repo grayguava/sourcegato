@@ -1,5 +1,7 @@
 package com.grayguava.sourcegato.artwork
 
+import com.grayguava.sourcegato.api.artwork.ArtistArt
+import com.grayguava.sourcegato.api.artwork.ArtistArtProvider
 import com.grayguava.sourcegato.api.artwork.ArtworkConfig
 import com.grayguava.sourcegato.api.artwork.ArtworkSources
 import com.grayguava.sourcegato.api.artwork.CoverAnswer
@@ -101,6 +103,27 @@ class CoverServiceTest {
         // And a hit in between is served from cache without asking.
         val cached = service.cached("Song", "Artist")
         assertTrue(cached == null)
+    }
+
+    @Test
+    fun artistArtDelegatesToTheSlotAndNeverThrows() = runBlocking {
+        val art = ArtistArt("https://img/hero.jpg", 2f, null, 0xFF112233.toInt())
+        val provider = object : ArtistArtProvider {
+            override val id = "test"
+            override suspend fun art(artistName: String): ArtistArt? = art
+        }
+        val service = CoverService(config = ArtworkConfig(), http = http, artistArtProvider = provider)
+        assertEquals(art, service.artistArt("Anyone"))
+
+        val failing = CoverService(
+            config = ArtworkConfig(),
+            http = http,
+            artistArtProvider = object : ArtistArtProvider {
+                override val id = "test"
+                override suspend fun art(artistName: String): ArtistArt? = throw java.io.IOException("offline")
+            },
+        )
+        assertNull(failing.artistArt("Anyone"))
     }
 
     @Test
