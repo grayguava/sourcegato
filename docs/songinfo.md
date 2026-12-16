@@ -8,9 +8,8 @@ providers. Package roots: `com.grayguava.sourcegato.api.metadata`
 
 ## Dependency
 
-`:songinfo` first ships in `0.1.1`. Lyrics-only consumers can stay on
-`0.1.0`; the master version moves every module together, so taking
-songinfo means taking `0.1.1` for everything.
+`:songinfo` first shipped in `0.1.1`. The master version moves every
+module together, so take the latest for everything.
 
 ```kotlin
 repositories {
@@ -19,7 +18,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:songinfo:0.1.1")
+implementation("com.github.grayguava.sourcegato:songinfo:0.2.0")
 ```
 
 `:api` and `:net` arrive transitively through `:songinfo` as well.
@@ -98,7 +97,7 @@ every provider again.
 |---|---|---|
 | `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Album, release date. Token-free documented API; strict title/artist/album/length match, requests spaced to one every 3.1 s by `net.Http`, matches and misses cached a day |
 | `MUSICBRAINZ` (`"musicbrainz"`) | MusicBrainz recording search | Album, release date, credits (mapped to one "Performed by" credit). Requests spaced to one every 1.1 s by `net.Http` |
-| `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Not bundled in `0.1.1`; wire your own via `youtubeProvider` or wait for that module |
+| `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Not bundled in `0.2.0`; wire your own via `youtubeProvider` or wait for that module |
 
 Apple and MusicBrainz answers are partial by design: fields a provider
 does not state stay null in its partial instead of being guessed.

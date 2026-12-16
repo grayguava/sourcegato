@@ -55,7 +55,7 @@ catalogue above it may replace the cover, one below it never will.
 // Cleaned path: title/artist are cleaned and the credit reduced to its
 // primary artist for you, as every catalogue expects.
 val cover: CoverResult? = service.coverFor(
-    title = title, artist = artist, albumName = albumName,
+    title = title, artist = artist, album = albumName,
     durationMs = exactDurationMs, existingUrl = thumbnailUrl,
 )
 
