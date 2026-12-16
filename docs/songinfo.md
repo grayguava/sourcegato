@@ -103,7 +103,7 @@ every provider again.
 |---|---|---|
 | `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Album, release date. Token-free documented API; strict title/artist/album/length match, requests spaced to one every 3.1 s by `net.Http`, matches and misses cached a day |
 | `MUSICBRAINZ` (`"musicbrainz"`) | MusicBrainz recording search | Album, release date, credits (mapped to one "Performed by" credit). Requests spaced to one every 1.1 s by `net.Http` |
-| `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Supplied by `:youtube`'s `YoutubeSongInfo`; wire via `youtubeProvider` |
+| `YOUTUBE` (`"youtube"`) | YouTube Music via `:youtube` | Plays, release date, full credits, album. Supplied by `YoutubeSongInfo`; wire via `youtubeProvider` |
 
 Apple and MusicBrainz answers are partial by design: fields a provider
 does not state stay null in its partial instead of being guessed.

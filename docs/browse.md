@@ -70,7 +70,7 @@ Leaf types: `BrowseItem`, `ShelfItem`, `HomeShelf`, `MoodGenreSection`,
 (cookies, tokens) never appear in these types.
 
 Search merges per source with attribution; dedupe happens within a source
-only — the same song on two platforms is two results, and grouping is your
+only. The same song on two platforms is two results, and grouping is your
 UI's decision.
 
 ## Streams

@@ -26,9 +26,10 @@ aggregator artifact.
 
 | Module | Supported sources |
 |---|---|
-| Lyrics | lrc.red; Paxsenix (Apple Music); LRCLIB; LyricsPlus; Better Lyrics; SimpMusic; KuGou; NetEase; Unison |
-| Song info | Apple Music (iTunes Search API); MusicBrainz |
-| Artwork | Apple Music; Deezer; Cover Art Archive (through MusicBrainz) |
+| Lyrics | lrc.red; Paxsenix (Apple Music); LRCLIB; LyricsPlus; Better Lyrics; SimpMusic; KuGou; NetEase; Unison; YouTube captions (via `:youtube`) |
+| Song info | Apple Music (iTunes Search API); MusicBrainz; YouTube Music (via `:youtube`) |
+| Artwork | Apple Music; Deezer; Cover Art Archive (through MusicBrainz); YouTube Music (via `:youtube`) |
+| YouTube | YouTube Music browse, audio/video streams, captions |
 
 ## Quick start
 
@@ -57,7 +58,7 @@ implementation("com.github.grayguava.sourcegato:youtube:0.6.0")
 - [Artwork guide](docs/artwork.md): cover lookup, artist photos, `artworkAt`
   sizing, playback art, custom providers.
 - [Browse and streams guide](docs/browse.md): `Track`, browse surfaces,
-  stream resolution and routing (contracts; platform impls follow).
+  stream resolution and routing, wiring `:youtube`.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -76,7 +77,7 @@ live service config.
 
 [![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
-GPL-3.0 (see [LICENSE](LICENSE)). That is forced by the future `youtube` module's
+GPL-3.0 (see [LICENSE](LICENSE)). That comes from the `youtube` module's
 NewPipeExtractor link, and it means sourcegato cannot be used in
 closed-source apps. Provider services are accessed over their public web
 endpoints at runtime; see [Third party notices](THIRD_PARTY_NOTICES.md). No affiliation with, or

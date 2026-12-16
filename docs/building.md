@@ -3,9 +3,9 @@
 ## Requirements
 
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
-- Android SDK with platform 37 for `:lyrics` locally (`compileSdk 37` is
-  required by OkHttp 5.5's Android artifact, so consumers also compile
-  against SDK 37 or later). JitPack publishes with
+- Android SDK with platform 37 for `:lyrics`, `:artwork` and `:youtube`
+  locally (`compileSdk 37` is required by OkHttp 5.5's Android artifact,
+  so consumers also compile against SDK 37 or later). JitPack publishes with
   `-PsourcegatoCompileSdk=36` because its image ships the Android 37.0
   preview platform layout that AGP 8.10.1 cannot resolve by target name,
   and the first tagged build failed on exactly that. The module uses no
@@ -16,7 +16,8 @@
 ## Build and test
 
 ```sh
-./gradlew :lyrics:testDebugUnitTest          # full suite; offline
+./gradlew :api:test :net:test :songinfo:test \
+          :lyrics:testDebugUnitTest :artwork:testDebugUnitTest :youtube:testDebugUnitTest
 ./gradlew :api:compileKotlin :net:compileKotlin
 ./gradlew :lyrics:assembleRelease
 ```
@@ -32,7 +33,8 @@ To try the artifacts from another project without publishing:
           :net:publishReleasePublicationToMavenLocal \
           :lyrics:publishReleasePublicationToMavenLocal \
           :songinfo:publishReleasePublicationToMavenLocal \
-          :artwork:publishReleasePublicationToMavenLocal
+          :artwork:publishReleasePublicationToMavenLocal \
+          :youtube:publishReleasePublicationToMavenLocal
 ```
 
 then depend on `com.github.grayguava.sourcegato:lyrics:0.6.0` with
@@ -41,15 +43,16 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.6.0` with
 ## Module rules
 
 - `:api` is pure Kotlin/JVM (coroutines + serialization only, no Android
-  deps); `:net` is pure Kotlin/JVM + OkHttp. Only `:lyrics` and `:artwork`
-  are Android libraries (minSdk 26): `Romanizer` uses `android.icu`, and
-  the artist-photo pin store wraps `SharedPreferences`.
+  deps); `:net` and `:songinfo` are pure Kotlin/JVM + OkHttp. Only
+  `:lyrics`, `:artwork` and `:youtube` are Android libraries (minSdk 26):
+  `Romanizer` uses `android.icu`, the artist-photo pin store wraps
+  `SharedPreferences`, and `:youtube` carries the WebView PoToken path.
 - `explicitApi()` is on everywhere: new public declarations must say so.
 - No `com.grayguava.legato` import anywhere; no mutable-state `object` in
   `:api` or the service layer. Providers are internal; consumers see
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
-  clean module names (`api`, `net`, `lyrics`, `songinfo`, `artwork`). One master
+  clean module names (`api`, `net`, `lyrics`, `songinfo`, `artwork`, `youtube`). One master
   version covers
   the whole project: the root `version` file. Every module inherits it
   and publishes `project.version`, and the release tag carries the same
@@ -77,7 +80,7 @@ is sidestepped by bumping, never by retargeting.
    shipped instead of remembered at release time.
 2. Push `main` to `github.com/grayguava/sourcegato`. The `Draft release`
    workflow runs on any change to the `version` file: `preflight` (parse
-   the version, refuse an existing tag), then `test` (all four unit suites
+   the version, refuse an existing tag), then `test` (all six unit suites
    via `.github/actions/android-setup`), then `draft` (notes copied from
    `.github/RELEASE_TEMPLATE.md` by `.github/scripts/release/draft-release.sh`
    with `<commit>`, `<previous>` and `<tag>` substituted). A red test suite
@@ -88,7 +91,7 @@ is sidestepped by bumping, never by retargeting.
    tag, and do not retarget a published draft. After publishing, reset
    `.github/RELEASE_TEMPLATE.md` to its empty skeleton and promote the
    `CHANGELOG.md` `[Unreleased]` section to the shipped version.
-4. Watch the JitPack build for the tag (`jitpack.yml` runs the five
+4. Watch the JitPack build for the tag (`jitpack.yml` runs the six
    `publishReleasePublicationToMavenLocal` tasks on `openjdk17`).
 5. Verify from a clean project with only `google()`, `mavenCentral()` and
    `maven("https://jitpack.io")`: depend on
@@ -124,7 +127,7 @@ holds the same text as `.github/RELEASE_TEMPLATE.md` had it.
 
 ## Consuming from Legato (later, slow migration)
 
-Legato does not consume sourcegato yet. When migration reaches a module:
+Legato consumes sourcegato per module, pinned by tag. Migration order:
 composite-build it first (`includeBuild("../sourcegato")` in Legato's
 `settings.gradle.kts`, wired only for that module), then switch to the
 pinned tagged artifact once its phase exits on device. Unmigrated code
