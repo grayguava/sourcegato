@@ -18,7 +18,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:songinfo:0.4.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.5.0")
 ```
 
 `:api` and `:net` arrive transitively through `:songinfo` as well.
@@ -28,8 +28,14 @@ implementation("com.github.grayguava.sourcegato:songinfo:0.4.0")
 One instance per process. It keeps an in-memory cache (complete answers
 only, one day TTL, 200 entries) and does no file I/O.
 
+The config is a lambda queried on every lookup, so changing provider order
+or enablement live takes effect on the next lookup without rebuilding the
+service. A frozen value works too via the `configValue` secondary
+constructor (pass `SongInfoConfig()` for the default priority order).
+
 ```kotlin
 val service = SongInfoService(
+    config = { mySettings.songInfoConfig },
     http = Http(sharedOkHttpClient),        // your client, never a second pool
     logger = SourceLogger.None,             // optional sink
     youtubeProvider = null,                 // optional, see Providers below
@@ -97,7 +103,7 @@ every provider again.
 |---|---|---|
 | `APPLE` (`"apple"`) | Apple Music via the iTunes Search API | Album, release date. Token-free documented API; strict title/artist/album/length match, requests spaced to one every 3.1 s by `net.Http`, matches and misses cached a day |
 | `MUSICBRAINZ` (`"musicbrainz"`) | MusicBrainz recording search | Album, release date, credits (mapped to one "Performed by" credit). Requests spaced to one every 1.1 s by `net.Http` |
-| `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Not bundled in `0.4.0`; wire your own via `youtubeProvider` or wait for that module |
+| `YOUTUBE` (`"youtube"`) | YouTube Music, future `youtube` module | Plays, release date, full credits, album. Not bundled in `0.5.0`; wire your own via `youtubeProvider` or wait for that module |
 
 Apple and MusicBrainz answers are partial by design: fields a provider
 does not state stay null in its partial instead of being guessed.

@@ -47,7 +47,7 @@ import kotlinx.serialization.json.Json
  * owns ordering, enabling, and persistence policy beyond the cache file.
  */
 public class CoverService(
-    public val config: ArtworkConfig,
+    public val config: () -> ArtworkConfig,
     private val http: Http,
     private val cacheFile: File? = null,
     private val logger: SourceLogger = SourceLogger.None,
@@ -55,13 +55,26 @@ public class CoverService(
     youtubeProvider: CoverProvider? = null,
     artistArtProvider: ArtistArtProvider? = null,
 ) {
+    /**
+     * Value-constructor kept for callers that freeze their config: pass one
+     * [ArtworkConfig] and it is queried as-is on every lookup.
+     */
+    public constructor(
+        configValue: ArtworkConfig,
+        http: Http,
+        cacheFile: File? = null,
+        logger: SourceLogger = SourceLogger.None,
+        userAgent: String = "sourcegato (https://github.com/grayguava/sourcegato)",
+        youtubeProvider: CoverProvider? = null,
+        artistArtProvider: ArtistArtProvider? = null,
+    ) : this({ configValue }, http, cacheFile, logger, userAgent, youtubeProvider, artistArtProvider)
+
     private val bundled: Map<String, CoverProvider> = mapOf<String, CoverProvider>(
         ArtworkSources.APPLE to AppleCover(http),
         ArtworkSources.YOUTUBE_MUSIC to (youtubeProvider ?: YoutubeMusicCover()),
         ArtworkSources.DEEZER to DeezerCover(http),
         ArtworkSources.COVER_ART_ARCHIVE to CoverArtArchiveCover(http, userAgent),
     )
-    private val ordered: List<CoverProvider> = resolveCoverOrder(config, bundled)
 
     /** The artist-photo source behind [artistArt]; bundled Apple art by default. */
     private val artistArtSource: ArtistArtProvider =
@@ -90,7 +103,7 @@ public class CoverService(
         if (request.artist.isBlank() || request.title.isBlank()) return null
         val key = keyOf(request.title, request.artist, request.album)
         var unreachable = false
-        for (provider in ordered) {
+        for (provider in resolveCoverOrder(config(), bundled)) {
             val cacheKey = cacheKey(key, provider.id)
             cache[cacheKey]?.let { known ->
                 return when (known) {
@@ -157,7 +170,7 @@ public class CoverService(
     public fun cached(title: String, artist: String, album: String? = null): CoverResult? {
         val cleaned = TrackNameCleaner.clean(title, artist)
         val key = keyOf(cleaned.title, primaryArtist(cleaned.artist), album)
-        for (provider in ordered) {
+        for (provider in resolveCoverOrder(config(), bundled)) {
             when (val answer = cache[cacheKey(key, provider.id)]) {
                 null -> return null
                 THERE -> return null
@@ -191,7 +204,7 @@ public class CoverService(
      * Each partial is paired with its stable source id.
      */
     public fun everySource(request: CoverRequest): Flow<Pair<String, Result<CoverAnswer>>> = flow {
-        for (provider in ordered) {
+        for (provider in resolveCoverOrder(config(), bundled)) {
             emit(provider.id to runCatching { provider.cover(request) })
         }
     }

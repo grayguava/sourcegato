@@ -38,7 +38,7 @@ class CoverSourcesCompletenessTest {
             }
         }
         val service = CoverService(
-            config = ArtworkConfig(customProviders = probes),
+            configValue = ArtworkConfig(customProviders = probes),
             http = Http(OkHttpClient()),
         )
         // Apple (duration-gated fake still answers None): nothing matches, YouTube Music stops it there.

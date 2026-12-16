@@ -30,8 +30,8 @@ private fun String?.durationTextMs(): Long {
 
 /**
  * Merge per-provider partials into one [SongInfo], stamping every field with
- * the stable id of the provider that supplied it. Priority is YouTube, then
- * Apple, then MusicBrainz, then any custom ids in the order given; a
+ * the stable id of the provider that supplied it. Priority is [order] (the
+ * resolved config order, then any extra attempt ids in encounter order); a
  * caller-supplied [albumName] outranks every provider for the album.
  * [attempts] maps provider id to its outcome; a failure lands in the merged
  * [SongInfo.failed] only when fields that provider could have supplied are
@@ -41,16 +41,17 @@ internal fun mergeSongInfo(
     albumName: String?,
     effectiveLengthMs: Long,
     attempts: Map<String, Result<SongInfo?>>,
+    order: List<String> = SongInfoSources.DEFAULT_ORDER,
 ): SongInfo {
-    val order = (SongInfoSources.DEFAULT_ORDER + attempts.keys).distinct().filter { it in attempts }
+    val resolved = (order + attempts.keys).distinct().filter { it in attempts }
     fun partial(id: String): SongInfo? = attempts[id]?.getOrNull()
 
     val callerAlbum = albumName?.takeIf { it.isNotBlank() }
-    val albumPick = order.firstNotNullOfOrNull { id -> partial(id)?.album?.takeIf { it.isNotBlank() }?.let { id to it } }
-    val datePick = order.firstNotNullOfOrNull { id -> partial(id)?.releaseDate?.let { id to it } }
-    val playsPick = order.firstNotNullOfOrNull { id -> partial(id)?.plays?.let { id to it } }
-    val creditsPick = order.firstNotNullOfOrNull { id -> partial(id)?.credits?.takeIf { it.isNotEmpty() }?.let { id to it } }
-    val lengthPick = order.firstNotNullOfOrNull { id -> partial(id)?.lengthMs?.takeIf { it > 0 }?.let { id to it } }
+    val albumPick = resolved.firstNotNullOfOrNull { id -> partial(id)?.album?.takeIf { it.isNotBlank() }?.let { id to it } }
+    val datePick = resolved.firstNotNullOfOrNull { id -> partial(id)?.releaseDate?.let { id to it } }
+    val playsPick = resolved.firstNotNullOfOrNull { id -> partial(id)?.plays?.let { id to it } }
+    val creditsPick = resolved.firstNotNullOfOrNull { id -> partial(id)?.credits?.takeIf { it.isNotEmpty() }?.let { id to it } }
+    val lengthPick = resolved.firstNotNullOfOrNull { id -> partial(id)?.lengthMs?.takeIf { it > 0 }?.let { id to it } }
 
     val album = callerAlbum ?: albumPick?.second
     val releaseDate = datePick?.second
@@ -66,7 +67,7 @@ internal fun mergeSongInfo(
             add(SongInfoSources.MUSICBRAINZ)
         }
         for (id in attempts.keys) {
-            if (id !in SongInfoSources.DEFAULT_ORDER && failed(id) &&
+            if (id !in SongInfoSources.DEFAULT_ORDER && id !in order && failed(id) &&
                 (album == null || releaseDate == null || credits.isEmpty())
             ) {
                 add(id)
@@ -99,8 +100,12 @@ internal fun mergeSongInfo(
  * Bundled providers are Apple Music and MusicBrainz. YouTube credits and
  * plays arrive when a [youtubeProvider] is wired in, plus any
  * [customProviders] appended after the bundled ones in merge priority.
+ *
+ * [config] is queried on every lookup, so the host can change provider order
+ * or enablement live without rebuilding the service (caches survive).
  */
 public class SongInfoService(
+    public val config: () -> SongInfoConfig,
     private val http: Http,
     private val logger: SourceLogger = SourceLogger.None,
     private val youtubeProvider: SongInfoProvider? = null,
@@ -108,6 +113,19 @@ public class SongInfoService(
     /** Whether an id is a streamable video id (as opposed to a local file); YouTube-backed providers are skipped otherwise. */
     private val isYouTubeId: (String) -> Boolean = { !it.startsWith("local:") },
 ) {
+    /**
+     * Value-constructor kept for callers that freeze their config: pass one
+     * [SongInfoConfig] and it is queried as-is on every lookup.
+     */
+    public constructor(
+        http: Http,
+        configValue: SongInfoConfig = SongInfoConfig(),
+        logger: SourceLogger = SourceLogger.None,
+        youtubeProvider: SongInfoProvider? = null,
+        customProviders: List<SongInfoProvider> = emptyList(),
+        isYouTubeId: (String) -> Boolean = { !it.startsWith("local:") },
+    ) : this({ configValue }, http, logger, youtubeProvider, customProviders, isYouTubeId)
+
     private data class Entry(val info: SongInfo, val at: Long)
 
     private val apple = AppleSongInfo(http)
@@ -118,6 +136,17 @@ public class SongInfoService(
         listOfNotNull(if (youtubeProvider != null) SongInfoSources.YOUTUBE else null) +
             listOf(SongInfoSources.APPLE, SongInfoSources.MUSICBRAINZ) +
             customProviders.map { it.id }
+
+    /** [SongInfoConfig] with unknown ids dropped and missing known ones appended enabled. */
+    private fun resolvedConfig(): SongInfoConfig {
+        val supplied = config().sources.distinctBy { it.sourceId }.filter { it.sourceId in knownIds }
+        val toggles = supplied + knownIds.filter { id -> supplied.none { it.sourceId == id } }.map { SourceToggle(it) }
+        return SongInfoConfig(toggles)
+    }
+
+    /** Enabled provider ids in merge-priority order for the current config. */
+    private fun enabledOrder(cfg: SongInfoConfig): List<String> =
+        cfg.sources.filter { it.enabled }.map { it.sourceId }
 
     private val cache = object : LinkedHashMap<String, Entry>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 200
@@ -135,10 +164,12 @@ public class SongInfoService(
         country: String = Locale.getDefault().country,
     ): SongInfo {
         val query = queryOf(videoId, title, artist, albumName, durationMs, durationText, country)
-        val key = "$videoId|$durationMs|$country"
+        val cfg = resolvedConfig()
+        val order = enabledOrder(cfg)
+        val key = "$videoId|$durationMs|$country|${order.joinToString(",")}"
         val now = System.nanoTime() / 1_000_000
         lock.withLock { cache[key]?.takeIf { now - it.at < DAY_MS } }?.let { return it.info }
-        val info = fetch(query)
+        val info = fetch(query, order)
         // Only complete answers are cached; a failed source must be asked again.
         if (info.failed.isEmpty()) lock.withLock { cache[key] = Entry(info, now) }
         return info
@@ -160,6 +191,7 @@ public class SongInfoService(
         country: String = Locale.getDefault().country,
     ): Flow<Pair<String, Result<SongInfo?>>> = channelFlow {
         val query = queryOf(videoId, title, artist, albumName, durationMs, durationText, country)
+        // Asked regardless of enablement: this is the picker/retry view.
         knownIds.forEach { id ->
             launch { send(id to attempt { providerInfo(id, query) }) }
         }
@@ -178,12 +210,12 @@ public class SongInfoService(
         return SongInfoQuery(videoId, title, artist, albumName, effective, country)
     }
 
-    private suspend fun fetch(query: SongInfoQuery): SongInfo {
+    private suspend fun fetch(query: SongInfoQuery, order: List<String>): SongInfo {
         if (!isYouTubeId(query.videoId)) {
             return SongInfo(album = query.albumName, lengthMs = query.durationMs)
         }
         val attempts = coroutineScope {
-            val pending = knownIds.map { id -> id to async { attempt { providerInfo(id, query) } } }
+            val pending = order.map { id -> id to async { attempt { providerInfo(id, query) } } }
             val map = LinkedHashMap<String, Result<SongInfo?>>()
             for ((id, deferred) in pending) {
                 val result = deferred.await()
@@ -192,7 +224,7 @@ public class SongInfoService(
             }
             map
         }
-        return mergeSongInfo(query.albumName, query.durationMs, attempts)
+        return mergeSongInfo(query.albumName, query.durationMs, attempts, order)
     }
 
     private suspend fun providerInfo(id: String, query: SongInfoQuery): SongInfo? = when (id) {

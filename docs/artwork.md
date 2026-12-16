@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.4.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.5.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -34,9 +34,14 @@ requirement; JitPack publishes at 36, see building.md), Kotlin, and an
 One instance per process. It keeps an optional on-disk per-source answer
 cache (pass a `File`; omit it for memory-only) and does no other file I/O.
 
+The config is a lambda queried on every lookup, so changing source order
+or enablement live takes effect on the next lookup without rebuilding the
+service (the artist-art session cache survives too). A frozen value works
+via the `configValue` secondary constructor.
+
 ```kotlin
 val service = CoverService(
-    config = ArtworkConfig(/* below */),
+    config = { mySettings.artworkConfig }, // queried per lookup
     http = Http(sharedOkHttpClient),      // your client, never a second pool
     cacheFile = File(cacheDir, "cover-cache-v1.json"), // optional
     logger = SourceLogger.None,           // optional sink
@@ -150,7 +155,7 @@ val mine = object : CoverProvider {
 }
 
 val service = CoverService(
-    config = ArtworkConfig(customProviders = listOf(mine)), // merged after bundled
+    config = { ArtworkConfig(customProviders = listOf(mine)) }, // merged after bundled
     http = Http(client),
 )
 ```

@@ -35,7 +35,7 @@ To try the artifacts from another project without publishing:
           :artwork:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.4.0` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.5.0` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
@@ -65,8 +65,8 @@ One master version for all modules (root `version` file). SemVer:
 - **Patch bump** for slight changes and fixes that do not touch the public
   API (bug fixes, internal refactors, build fixes).
 
-Example: lyrics-only fix on `0.4.0` ships as `0.4.1`; adding a module or an
-`api` surface ships as `0.5.0`. Tags are never moved; a failed JitPack build
+Example: lyrics-only fix on `0.5.0` ships as `0.5.1`; adding a module or an
+`api` surface ships as `0.6.0`. Tags are never moved; a failed JitPack build
 is sidestepped by bumping, never by retargeting.
 
 ## Publishing a release (JitPack)

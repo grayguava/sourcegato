@@ -5,6 +5,26 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
+### Added
+
+- `:api`: `SongInfoConfig` (ordered, enable/disable-able provider list for
+  song-info merge priority), so song-info order is consumer-owned like the
+  other services.
+
+### Changed
+
+- All services now take a live config lambda (`config: () -> XConfig`)
+  queried on every lookup: change source order or enablement from settings
+  and the next lookup sees it, caches retained. The old value constructors
+  keep working as `configValue` secondary constructors; named-arg callers
+  passing `config = LyricsConfig(...)` / `config = ArtworkConfig(...)` must
+  switch to `config = { ... }` or rename to `configValue = ...`.
+- `:songinfo`: `SongInfoService` gains first-class order/enablement via
+  `SongInfoConfig` (previously hardcoded YouTube/Apple/MusicBrainz merge
+  priority). Default order unchanged.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

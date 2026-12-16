@@ -46,28 +46,39 @@ private fun Lyrics.stamped(id: String): Lyrics = when (this) {
  * that's corrected through [Lyrics.Synced.autoOffsetMs].
  */
 public class LyricsService(
-    private val config: LyricsConfig,
+    public val config: () -> LyricsConfig,
     private val http: Http,
     private val logger: SourceLogger = SourceLogger.None,
     private val captionProvider: CaptionProvider? = null,
     /** Whether an id is a streamable video id (as opposed to a local file); video-matched sources are skipped otherwise. */
     private val isYouTubeId: (String) -> Boolean = { !it.startsWith("local:") },
 ) {
+    /**
+     * Value-constructor kept for callers that freeze their config: pass one
+     * [LyricsConfig] and it is queried as-is on every lookup.
+     */
+    public constructor(
+        configValue: LyricsConfig,
+        http: Http,
+        logger: SourceLogger = SourceLogger.None,
+        captionProvider: CaptionProvider? = null,
+        isYouTubeId: (String) -> Boolean = { !it.startsWith("local:") },
+    ) : this({ configValue }, http, logger, captionProvider, isYouTubeId)
+
     private val appleToken = AppleWebToken(http)
 
     /** Every source id that can be asked: bundled, captions when wired in, and custom providers. */
     private val knownIds: List<String> =
         LyricsSources.DEFAULT_ORDER +
-            (if (captionProvider != null) listOf(LyricsSources.YOUTUBE_CAPTIONS) else emptyList()) +
-            config.customProviders.map { it.id }
+            (if (captionProvider != null) listOf(LyricsSources.YOUTUBE_CAPTIONS) else emptyList())
 
-    /** [LyricsConfig.sources] with unknown ids dropped and missing known ones appended enabled. */
-    private val resolvedSources: List<SourceToggle> = run {
-        val supplied = config.sources.distinctBy { it.id }.filter { it.id in knownIds }
-        supplied + knownIds.filter { id -> supplied.none { it.id == id } }.map(::SourceToggle)
+    /** Enabled ids in priority order for [cfg], customs included. */
+    private fun enabledIds(cfg: LyricsConfig): List<String> {
+        val all = knownIds + cfg.customProviders.map { it.id }
+        val supplied = cfg.sources.distinctBy { it.id }.filter { it.id in all }
+        val resolved = supplied + all.filter { id -> supplied.none { it.id == id } }.map(::SourceToggle)
+        return resolved.filter { it.enabled }.map { it.id }
     }
-
-    private val enabledIds: List<String> = resolvedSources.filter { it.enabled }.map { it.id }
 
     private val cache = ConcurrentHashMap<String, Lyrics>()
 
@@ -121,24 +132,26 @@ public class LyricsService(
     private class Found(val lyrics: Lyrics?, val settled: Boolean)
 
     private suspend fun find(videoId: String, title: String, credited: String, durationMs: Long, chosen: String?): Found {
+        val cfg = config()
+        val enabled = enabledIds(cfg)
         // Songs saved before the fix carry a card's "Song" or "Video" as their artist: looked up
         // under it, the lyrics found were another song's.
         val artist = credited.takeUnless { it.trim().lowercase() in NOT_AN_ARTIST }.orEmpty()
         // The duration is in the key: lyrics found for one length aren't reused for another.
-        val key = "$videoId|${durationMs / 1000}|${enabledIds.joinToString(",")}|${config.preferWordSynced}|$chosen"
+        val key = "$videoId|${durationMs / 1000}|${enabled.joinToString(",")}|${cfg.preferWordSynced}|$chosen"
         cache[key]?.let { return Found(it, true) }
         // A source picked for this song goes first, on its own, as it comes.
         if (chosen != null) {
-            answerOf(chosen, videoId, title, artist, durationMs).await().getOrNull()?.let { LyricsQuality.tidy(it, durationMs) }?.let { picked ->
+            answerOf(chosen, videoId, title, artist, durationMs, cfg).await().getOrNull()?.let { LyricsQuality.tidy(it, durationMs) }?.let { picked ->
                 if (durationMs > 0) cache[key] = picked
                 return Found(picked, true)
             }
         }
-        val target = if (config.preferWordSynced) WORD_SYNCED else LINE_SYNCED
+        val target = if (cfg.preferWordSynced) WORD_SYNCED else LINE_SYNCED
         // Every source is asked at once, and the answers are read in the
         // configured order: a slow source no longer holds up the ones after
         // it, and the order still decides between them.
-        val pending = enabledIds.map { source -> source to answerOf(source, videoId, title, artist, durationMs) }
+        val pending = enabled.map { source -> source to answerOf(source, videoId, title, artist, durationMs, cfg) }
         val vetted = HashMap<Int, LyricsQuality.Candidate?>()
         // The answers in so far, each tidied and checked once.
         suspend fun inHand(): List<LyricsQuality.Candidate> = pending.indices.mapNotNull { i ->
@@ -214,22 +227,23 @@ public class LyricsService(
 
     /**
      * Every source's answer for one song, as each comes in, for a
-     * "Lyrics source" picker. Sources switched off in [config] are asked too:
-     * this is where to see whether one would help.
+     * "Lyrics source" picker. Sources switched off in the config are asked
+     * too: this is where to see whether one would help.
      */
     public fun everySource(videoId: String, title: String, artist: String, durationMs: Long): Flow<Pair<String, Result<Lyrics?>>> = channelFlow {
-        knownIds.forEach { source ->
-            launch { send(source to answerOf(source, videoId, title, artist, durationMs).await()) }
+        val cfg = config()
+        (knownIds + cfg.customProviders.map { it.id }).distinct().forEach { source ->
+            launch { send(source to answerOf(source, videoId, title, artist, durationMs, cfg).await()) }
         }
     }
 
-    private fun answerOf(source: String, videoId: String, title: String, artist: String, durationMs: Long): Deferred<Result<Lyrics?>> {
+    private fun answerOf(source: String, videoId: String, title: String, artist: String, durationMs: Long, cfg: LyricsConfig): Deferred<Result<Lyrics?>> {
         val k = "$source|$videoId|${durationMs / 1000}|$title|$artist"
         found[k]?.let { return CompletableDeferred(it) }
         running[k]?.takeIf { it.isActive }?.let { return it }
         if (found.size > 400) found.clear()
         return lookups.async {
-            ask(source, videoId, title, artist, durationMs).also { r ->
+            ask(source, videoId, title, artist, durationMs, cfg).also { r ->
                 // Nothing found, or a failure, may be a source that was down: those are asked again.
                 if (r.getOrNull() != null) found[k] = r
                 running.remove(k)
@@ -237,7 +251,7 @@ public class LyricsService(
         }.also { running[k] = it }
     }
 
-    private suspend fun ask(source: String, videoId: String, title: String, artist: String, durationMs: Long): Result<Lyrics?> = runCatching {
+    private suspend fun ask(source: String, videoId: String, title: String, artist: String, durationMs: Long, cfg: LyricsConfig): Result<Lyrics?> = runCatching {
         when (source) {
             LyricsSources.LRC_RED -> LrcRed.lookup(http, title, artist, durationMs)
             LyricsSources.PAXSENIX -> Paxsenix.lookup(http, appleToken, title, artist, durationMs)
@@ -249,7 +263,7 @@ public class LyricsService(
             LyricsSources.NETEASE -> runInterruptible { NetEase.lookup(http, title, artist, durationMs) }
             LyricsSources.UNISON -> if (!isYouTubeId(videoId)) null else runInterruptible { Unison.lookup(http, videoId, title, artist, durationMs) }
             LyricsSources.YOUTUBE_CAPTIONS -> if (!isYouTubeId(videoId)) null else captionProvider?.captions(videoId, durationMs)
-            else -> config.customProviders.firstOrNull { it.id == source }?.lyrics(LyricsQuery(videoId, title, artist, durationMs))
+            else -> cfg.customProviders.firstOrNull { it.id == source }?.lyrics(LyricsQuery(videoId, title, artist, durationMs))
         }?.let(LyricsQuality::unescaped)?.stamped(source)
     }
 

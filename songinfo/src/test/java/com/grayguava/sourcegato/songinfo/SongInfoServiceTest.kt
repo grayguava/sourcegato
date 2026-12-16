@@ -2,7 +2,11 @@ package com.grayguava.sourcegato.songinfo
 
 import com.grayguava.sourcegato.api.metadata.SongCredit
 import com.grayguava.sourcegato.api.metadata.SongInfo
+import com.grayguava.sourcegato.api.metadata.SongInfoConfig
+import com.grayguava.sourcegato.api.metadata.SongInfoProvider
+import com.grayguava.sourcegato.api.metadata.SongInfoQuery
 import com.grayguava.sourcegato.api.metadata.SongInfoSources
+import com.grayguava.sourcegato.api.metadata.SourceToggle
 import com.grayguava.sourcegato.api.metadata.compactCount
 import com.grayguava.sourcegato.net.Http
 import java.io.IOException
@@ -64,6 +68,42 @@ class SongInfoServiceTest {
         assertEquals("Local Album", info.album)
         assertEquals(190_000L, info.lengthMs)
         assertTrue(info.failed.isEmpty())
+    }
+
+    @Test fun configReordersAndDisablesProvidersLive() {
+        // Custom ids: bundled ids route to the real providers, which need network.
+        val alpha = object : SongInfoProvider {
+            override val id = "alpha"
+            override suspend fun info(query: SongInfoQuery): SongInfo? = SongInfo(album = "Alpha Album")
+        }
+        val beta = object : SongInfoProvider {
+            override val id = "beta"
+            override suspend fun info(query: SongInfoQuery): SongInfo? = SongInfo(album = "Beta Album")
+        }
+        var current = SongInfoConfig(
+            sources = listOf(
+                SourceToggle("beta"),
+                SourceToggle("alpha", enabled = false),
+            ),
+        )
+        val service = SongInfoService(config = { current }, http = Http(OkHttpClient()), customProviders = listOf(alpha, beta))
+        val first = runBlocking {
+            service.load(videoId = "v1", title = "Song", artist = "Artist", durationMs = 200_000)
+        }
+        assertEquals("Beta Album", first.album)
+        assertEquals("beta", first.albumSourceId)
+
+        current = SongInfoConfig(
+            sources = listOf(
+                SourceToggle("alpha"),
+                SourceToggle("beta"),
+            ),
+        )
+        val second = runBlocking {
+            service.load(videoId = "v1", title = "Song", artist = "Artist", durationMs = 200_000)
+        }
+        assertEquals("Alpha Album", second.album)
+        assertEquals("alpha", second.albumSourceId)
     }
 
     @Test fun compactCountTruncatesLikeYouTube() {

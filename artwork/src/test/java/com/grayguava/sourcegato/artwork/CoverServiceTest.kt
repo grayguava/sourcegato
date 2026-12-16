@@ -42,7 +42,7 @@ class CoverServiceTest {
         val deezer = FakeProvider(ArtworkSources.DEEZER, CoverAnswer.Found(ArtworkSources.DEEZER, "https://dz/cover.jpg"))
         val apple = FakeProvider(ArtworkSources.APPLE, CoverAnswer.Found(ArtworkSources.APPLE, "https://apple/cover.jpg"))
         val service = CoverService(
-            config = ArtworkConfig(
+            configValue = ArtworkConfig(
                 sources = listOf(SourceToggle(ArtworkSources.DEEZER), SourceToggle(ArtworkSources.APPLE)),
                 customProviders = listOf(deezer, apple),
             ),
@@ -58,7 +58,7 @@ class CoverServiceTest {
     fun alreadyThereStopsTheSearch() = runBlocking {
         val deezer = FakeProvider(ArtworkSources.DEEZER, CoverAnswer.Found(ArtworkSources.DEEZER, "https://dz/cover.jpg"))
         val service = CoverService(
-            config = ArtworkConfig(
+            configValue = ArtworkConfig(
                 sources = listOf(SourceToggle(ArtworkSources.YOUTUBE_MUSIC), SourceToggle(ArtworkSources.DEEZER)),
                 customProviders = listOf(deezer),
             ),
@@ -73,7 +73,7 @@ class CoverServiceTest {
         val deezer = FakeProvider(ArtworkSources.DEEZER, CoverAnswer.None(ArtworkSources.DEEZER))
         val youtube = FakeProvider(ArtworkSources.YOUTUBE_MUSIC, CoverAnswer.AlreadyThere(ArtworkSources.YOUTUBE_MUSIC))
         val service = CoverService(
-            config = ArtworkConfig(
+            configValue = ArtworkConfig(
                 sources = listOf(SourceToggle(ArtworkSources.DEEZER), SourceToggle(ArtworkSources.YOUTUBE_MUSIC)),
                 customProviders = listOf(deezer, youtube),
             ),
@@ -90,7 +90,7 @@ class CoverServiceTest {
         val failing = FailingProvider(ArtworkSources.DEEZER)
         val youtube = FakeProvider(ArtworkSources.YOUTUBE_MUSIC, CoverAnswer.AlreadyThere(ArtworkSources.YOUTUBE_MUSIC))
         val service = CoverService(
-            config = ArtworkConfig(
+            configValue = ArtworkConfig(
                 sources = listOf(SourceToggle(ArtworkSources.DEEZER), SourceToggle(ArtworkSources.YOUTUBE_MUSIC)),
                 customProviders = listOf(failing, youtube),
             ),
@@ -112,11 +112,11 @@ class CoverServiceTest {
             override val id = "test"
             override suspend fun art(artistName: String): ArtistArt? = art
         }
-        val service = CoverService(config = ArtworkConfig(), http = http, artistArtProvider = provider)
+        val service = CoverService(configValue = ArtworkConfig(), http = http, artistArtProvider = provider)
         assertEquals(art, service.artistArt("Anyone"))
 
         val failing = CoverService(
-            config = ArtworkConfig(),
+            configValue = ArtworkConfig(),
             http = http,
             artistArtProvider = object : ArtistArtProvider {
                 override val id = "test"
@@ -127,10 +127,32 @@ class CoverServiceTest {
     }
 
     @Test
+    fun liveConfigChangesApplyWithoutRebuilding() = runBlocking {
+        val deezer = FakeProvider(ArtworkSources.DEEZER, CoverAnswer.Found(ArtworkSources.DEEZER, "https://dz/cover.jpg"))
+        var current = ArtworkConfig(
+            sources = listOf(SourceToggle(ArtworkSources.DEEZER, enabled = false)),
+            customProviders = listOf(deezer),
+        )
+        val service = CoverService(config = { current }, http = http)
+        // Disabled: the fake is never asked (bundled defaults cannot answer offline in unit tests via fakes).
+        service.coverFor(request())
+        assertEquals(0, deezer.asked)
+        // Flip live: same instance, next lookup sees it.
+        current = ArtworkConfig(
+            sources = listOf(SourceToggle(ArtworkSources.DEEZER), SourceToggle(ArtworkSources.YOUTUBE_MUSIC)),
+            customProviders = listOf(deezer),
+        )
+        val result = service.coverFor(request())
+        assertEquals("https://dz/cover.jpg", result?.url)
+        assertEquals(ArtworkSources.DEEZER, result?.sourceId)
+        assertEquals(1, deezer.asked)
+    }
+
+    @Test
     fun disabledSourcesAreNotAsked() = runBlocking {
         val deezer = FakeProvider(ArtworkSources.DEEZER, CoverAnswer.Found(ArtworkSources.DEEZER, "https://dz/cover.jpg"))
         val service = CoverService(
-            config = ArtworkConfig(
+            configValue = ArtworkConfig(
                 sources = listOf(SourceToggle(ArtworkSources.DEEZER, enabled = false)),
                 customProviders = listOf(deezer),
             ),
