@@ -5,6 +5,18 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+### Added
+
+- `:api`: platform contracts for the youtube phase. `Track` (shared
+  primitive with stable `sourceId` + native id), `api/browse`
+  (`BrowseProvider`, `BrowseItem`, `ShelfItem`, `HomeShelf`, `ArtistPage`,
+  `PlaylistPage`, account/library types, `SearchFilter`, continuations
+  opaque), `api/audio` + `api/video` (`AudioSource`/`VideoSource`,
+  `StreamInfo`, `StreamQuality`), and `StreamRouter` dispatching by
+  `sourceId`. Platform implementations land in the following slices.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

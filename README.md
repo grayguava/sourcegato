@@ -41,9 +41,9 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.5.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.5.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.5.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.6.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.6.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.6.0")
 ```
 
 ## Documentation
@@ -54,12 +54,14 @@ implementation("com.github.grayguava.sourcegato:artwork:0.5.0")
   fields, and which provider supplied each field.
 - [Artwork guide](docs/artwork.md): cover lookup, artist photos, `artworkAt`
   sizing, playback art, custom providers.
+- [Browse and streams guide](docs/browse.md): `Track`, browse surfaces,
+  stream resolution and routing (contracts; platform impls follow).
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.5.0` in preparation (live service config); `0.4.0` published
-with typed HTTP errors and configurable spacing.
+Status: `0.6.0` in preparation (browse/audio/video contracts); `0.5.0`
+published with live service config.
 
 ## What this is not
 

@@ -7,16 +7,11 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-Live service config: change source order or enablement in settings and the next lookup sees it, caches retained. Song-info gains a consumer-owned order config.
+Platform contracts for the youtube phase: `Track`, browse, and audio/video stream surfaces in `:api`, with routing by source id. Implementations follow in the next slices.
 
 ### Added
 
-- `:api`: `SongInfoConfig`, so song-info merge priority is consumer-owned like the other services (default order unchanged).
-
-### Changed
-
-- All services take `config: () -> XConfig`, queried on every lookup. Migrate: `config = LyricsConfig(...)` becomes `config = { LyricsConfig(...) }` (or `configValue = LyricsConfig(...)` to keep a frozen value).
-- `:songinfo`: `SongInfoService` order/enablement is now first-class via `SongInfoConfig` instead of hardcoded.
+- `:api`: `Track` plus `browse`/`audio`/`video` packages (`BrowseProvider`, `AudioSource`, `VideoSource`, `StreamInfo`, `StreamRouter`). Every result carries its platform's stable source id; continuations are opaque.
 
 **Commit**:
 ```
