@@ -20,7 +20,7 @@ aggregator artifact.
 | `:lyrics` | Synced/plain lyrics from nine sources, with vetting and cross-source timing correction. |
 | `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
 | `:artwork` | Album covers, artist photos, and playback art, with per-result source ids. |
-| `:youtube` | YouTube/YouTube Music browse client and parsing (search, home, artist/playlist pages, account). Streams follow. |
+| `:youtube` | YouTube/YouTube Music browse and streams (search, pages, account, audio/video resolution). |
 
 ## Supported sources
 
@@ -42,10 +42,10 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.8.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.8.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.8.0")
-implementation("com.github.grayguava.sourcegato:youtube:0.8.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.9.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.9.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.9.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.9.0")
 ```
 
 ## Documentation
@@ -62,8 +62,8 @@ implementation("com.github.grayguava.sourcegato:youtube:0.8.0")
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.8.0` in preparation (youtube client + browse); `0.7.0` published
-with youtube parsers.
+Status: `0.9.0` in preparation (youtube streams); `0.8.0` published with
+youtube client and browse.
 
 ## What this is not
 

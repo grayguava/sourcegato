@@ -5,6 +5,23 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+### Added
+
+- `:youtube`: stream resolution behind `api/audio` + `api/video`.
+  `StreamResolver` (player-client walk with refusal/verdict caches, InnerTubeX
+  engine alternation, NewPipe extraction failsafe, probed URLs),
+  `InnerTubeXResolver`, `SignatureSolver` (signature/`n` solving via
+  NewPipe), `FormatRanking`, PoToken WebView generation, and the
+  `YoutubeStreams` facade (`AudioSource`/`VideoSource`, download ladder,
+  typed `SourceException` mapping). NewPipeExtractor ships stripped (its
+  `Utils` replaced by the vendored patched copy) as the `youtube-newpipe`
+  artifact so consumers resolve it from POMs.
+- `:youtube`: `LoudnessStore` interface for durable loudness backing
+  (host-owned storage); resolver statistics (stream picked / engine) are
+  constructor callbacks instead of app globals.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

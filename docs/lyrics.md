@@ -1,6 +1,6 @@
 # Lyrics guide
 
-Everything shipped in `:lyrics` 0.8.0. Package roots:
+Everything shipped in `:lyrics` 0.9.0. Package roots:
 `com.grayguava.sourcegato.api.lyrics` (contracts/models) and
 `com.grayguava.sourcegato.lyrics` (service + helpers).
 
@@ -14,7 +14,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.8.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.9.0")
 ```
 
 `:api` and `:net` come in transitively; publish nothing else by hand.
@@ -77,7 +77,7 @@ changes the service's cache keys, so stale picks are never reused.
 | `KUGOU` | `kugou` | KuGou | Line-synced LRC; strong on CJK catalogue |
 | `NETEASE` | `netease` | NetEase | Line-synced LRC from NetEase web endpoints |
 | `UNISON` | `unison` | Unison (Better Lyrics) | Community timed entries by video id; hidden/low-confidence entries skipped |
-| `YOUTUBE_CAPTIONS` | `youtube_captions` | via `CaptionProvider` | Not bundled in 0.8.0; only asked when you wire a provider in |
+| `YOUTUBE_CAPTIONS` | `youtube_captions` | via `CaptionProvider` | Not bundled in 0.9.0; only asked when you wire a provider in |
 
 `SIMPMUSIC`, `UNISON` and `YOUTUBE_CAPTIONS` match by video id, and the
 service skips them whenever `isYouTubeId(videoId)` is false (default:
@@ -239,7 +239,7 @@ interface CaptionProvider {
 
 Wire an implementation into the `LyricsService` constructor to enable the
 `youtube_captions` source (still gated by `isYouTubeId`). No implementation
-is bundled in 0.8.0; the future `youtube` module supplies one.
+is bundled in 0.9.0; the future `youtube` module supplies one.
 
 ## Shared HTTP (`:net`)
 
