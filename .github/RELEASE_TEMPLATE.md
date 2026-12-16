@@ -7,19 +7,15 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-New `:youtube` module: Innertube parsing (browse pages, captions, watch-page credits) behind the `api` models. Fetching and streams follow in the next slices.
+YouTube browse is live: `Innertube` client + `YoutubeBrowse` implementing the `api/browse` surface (search, home, artist/playlist pages, account). Streams follow.
 
 ```kotlin
-implementation("com.github.grayguava.sourcegato:youtube:0.7.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.8.0")
 ```
 
 ### Added
 
-- `:youtube`: `InnertubeParser`, `Captions`, and `WatchPage` — pure payload-to-model parsing for search/home/artist/playlist/library pages, caption bodies, and song credits. `spreadWords` moved to `api/lyrics` so caption parsing shares it without an impl-module dependency.
-
-### Changed
-
-- `:api`: `HomeShelf.personal` and `UserPlaylist.subtitle` added; `UserPlaylist` simplified (derived `browseId`).
+- `:youtube`: `YoutubeBrowse` (`BrowseProvider`) over the `Innertube` instance client. Continuations are opaque and kind-namespaced. Failures surface as typed `SourceException`/`SourceError`.
 
 **Commit**:
 ```

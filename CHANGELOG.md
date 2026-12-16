@@ -5,6 +5,17 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- `:youtube`: `Innertube` client instance (session cookie, visitor data,
+  session scope, channel selection; Ktor over the injected `OkHttpClient`)
+  and `YoutubeBrowse` implementing `api/browse` (`BrowseProvider`):
+  search/home/moods/artist/playlist/watch-queue/account surfaces with
+  kind-namespaced opaque continuations. Transport failures surface as
+  typed `SourceException`/`SourceError`.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

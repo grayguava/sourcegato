@@ -1,0 +1,123 @@
+package com.grayguava.sourcegato.youtube
+
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
+import com.grayguava.sourcegato.api.Track
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.net.Http
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class YoutubeBrowseTest {
+
+    /** Answers every request with [body], recording the paths asked for. */
+    private class FakeServer(private val body: String) : okhttp3.Interceptor {
+        val paths = mutableListOf<String>()
+        override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+            val request: Request = chain.request()
+            paths += request.url.encodedPath
+            return Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .header("Content-Type", "application/json; charset=utf-8")
+                .body(body.toResponseBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+        }
+    }
+
+    private val searchBody = """
+        {"contents":[{"musicResponsiveListItemRenderer":{
+          "playlistItemData":{"videoId":"abc123"},
+          "flexColumns":[
+            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Blinding Lights"}]}}},
+            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
+              {"text":"The Weeknd","navigationEndpoint":{"browseEndpoint":{"browseId":"UCa","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ARTIST"}}}}},
+              {"text":" • After Hours • 3:20"}]}}}
+          ],
+          "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://img/a.jpg","width":60,"height":60}]}}},
+          "fixedColumns":[{"musicResponsiveListItemFixedColumnRenderer":{"text":{"runs":[{"text":"3:20"}]}}}]
+        }}]}
+    """.trimIndent()
+
+    @Test fun searchParsesToApiTracks() = runBlocking {
+        val server = FakeServer(searchBody)
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
+        val browse = YoutubeBrowse(innertube)
+        val page = browse.search("Blinding Lights", SearchFilter.SONGS)
+        val track = page.items.single()
+        assertTrue(track is com.grayguava.sourcegato.api.browse.SearchResult.TrackRow)
+        val t = (track as com.grayguava.sourcegato.api.browse.SearchResult.TrackRow).track
+        assertEquals(YOUTUBE_SOURCE_ID, t.sourceId)
+        assertEquals("abc123", t.nativeId)
+        assertEquals("Blinding Lights", t.title)
+        assertEquals("The Weeknd", t.artist)
+        assertEquals("UCa", t.artistId)
+        assertTrue("expected a search call, got ${server.paths}", server.paths.any { "/search" in it })
+    }
+
+    @Test fun foreignTrackIsRefusedAsUnsupported() = runBlocking {
+        val server = FakeServer("{}")
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
+        val browse = YoutubeBrowse(innertube)
+        val foreign = Track(sourceId = "spotify", nativeId = "x", title = "T", artist = "A")
+        try {
+            browse.watchQueue(foreign)
+            fail("expected SourceException")
+        } catch (e: SourceException) {
+            assertTrue(e.error is SourceError.Unsupported)
+        }
+        assertTrue("no request should have been made", server.paths.isEmpty())
+    }
+
+    @Test fun accountChannelsFallBackToSwitcher() = runBlocking {
+        // accounts_list answers {} (no channels), switcher answers one channel.
+        var calls = 0
+        val interceptor = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                calls++
+                val body = if (calls == 1) "{}" else """
+                    {"accountItem":{"accountName":{"runs":[{"text":"Main"}]},"pageId":"12345","isSelected":"true"}}
+                """.trimIndent()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .body(body.toResponseBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+            }
+        }
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(interceptor).build()))
+        innertube.cookie = "SAPISID=dummy"
+        val channels = YoutubeBrowse(innertube).accountChannels()
+        assertEquals(listOf("Main"), channels.map { it.name })
+        assertEquals("12345", channels.single().pageId)
+    }
+
+    @Test fun playlistPageFallsBackToDeepCollection() = runBlocking {
+        val server = FakeServer(searchBody)
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
+        val page = YoutubeBrowse(innertube).playlistPage("VLPL123")
+        assertEquals(YOUTUBE_SOURCE_ID, page.sourceId)
+        assertEquals("PL123", page.playlistId)
+        assertEquals(listOf("Blinding Lights"), page.songs.map { it.title })
+    }
+
+    @Suppress("unused")
+    private fun parseOnly(text: String) = Json.parseToJsonElement(text).jsonObject
+}

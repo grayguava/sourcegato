@@ -1,0 +1,206 @@
+package com.grayguava.sourcegato.youtube
+
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
+import com.grayguava.sourcegato.api.Track
+import com.grayguava.sourcegato.api.browse.Account
+import com.grayguava.sourcegato.api.browse.AccountChannel
+import com.grayguava.sourcegato.api.browse.ArtistPage
+import com.grayguava.sourcegato.api.browse.BrowsePage
+import com.grayguava.sourcegato.api.browse.BrowseProvider
+import com.grayguava.sourcegato.api.browse.HomeShelf
+import com.grayguava.sourcegato.api.browse.LikeStatus
+import com.grayguava.sourcegato.api.browse.LibraryState
+import com.grayguava.sourcegato.api.browse.MoodGenreSection
+import com.grayguava.sourcegato.api.browse.PlaylistPage
+import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
+import com.grayguava.sourcegato.api.browse.SearchFilter
+import com.grayguava.sourcegato.api.browse.SearchResult
+import com.grayguava.sourcegato.api.browse.SubscriptionState
+import com.grayguava.sourcegato.api.browse.UserPlaylist
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import java.io.IOException
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * The `api/browse` surface for YouTube / YouTube Music, over an [Innertube]
+ * instance and [InnertubeParser]. Continuations are opaque: a token issued
+ * by one method goes back to the same method's `more*` counterpart, and
+ * search/home tokens are namespaced by kind so a stray token fails loudly
+ * instead of fetching the wrong page shape.
+ *
+ * Transport failures surface as [SourceException] wrapping the matching
+ * [SourceError] (`Offline` for I/O, `Refused` for HTTP status, `BotCheck`
+ * for a refused player verdict). Session-gated writes without a session
+ * throw `Innertube.NotSignedInException`, which is not a [SourceError]:
+ * sign-in is the consumer's flow to drive.
+ */
+public class YoutubeBrowse(
+    private val innertube: Innertube,
+) : BrowseProvider {
+
+    override val id: String = YOUTUBE_SOURCE_ID
+
+    override suspend fun search(query: String, filter: SearchFilter): BrowsePage<SearchResult> {
+        val page = InnertubeParser.parseSearchPage(
+            runInnertube { innertube.search(query, filter.params) },
+            includeVideos = filter == SearchFilter.VIDEOS,
+        )
+        return page.copy(continuation = page.continuation?.let { "search:$it" })
+    }
+
+    override suspend fun moreSearch(continuation: String): BrowsePage<SearchResult> {
+        val token = requireKind(continuation, "search")
+        val response = runInnertube { innertube.browseContinuation(token) }
+        val page = InnertubeParser.parseSearchPage(response)
+        // Continuation responses lack the card-shelf top results; treat all
+        // returned rows as ordinary results (includeVideos=false keeps the
+        // music-only rule for the All/mixed pages).
+        return page.copy(continuation = page.continuation?.let { "search:$it" })
+    }
+
+    override suspend fun suggestions(input: String): List<String> =
+        InnertubeParser.parseSearchSuggestions(runInnertube { innertube.searchSuggestions(input) })
+
+    override suspend fun home(): List<HomeShelf> =
+        InnertubeParser.parseHome(runInnertube { innertube.browse("FEmusic_home") })
+
+    override suspend fun moreHome(continuation: String): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
+        val token = requireKind(continuation, "home")
+        val response = runInnertube { innertube.browseContinuation(token) }
+        val shelves = InnertubeParser.parseHomeContinuation(response)
+        val next = InnertubeParser.sectionListContinuation(response)
+        return BrowsePage(
+            sourceId = YOUTUBE_SOURCE_ID,
+            items = shelves.flatMap { it.items },
+            continuation = next?.let { "home:$it" },
+        )
+    }
+
+    override suspend fun moodsAndGenres(): List<MoodGenreSection> =
+        InnertubeParser.parseMoodAndGenres(runInnertube { innertube.browse("FEmusic_moods_and_genres") })
+
+    override suspend fun artistPage(browseId: String): ArtistPage =
+        InnertubeParser.parseArtistPage(runInnertube { innertube.browse(browseId) })
+
+    override suspend fun playlistPage(browseId: String): PlaylistPage {
+        val response = runInnertube { innertube.browse(browseId) }
+        val header = InnertubeParser.parseBrowseHeader(response)
+        val page = InnertubeParser.parsePlaylistShelf(response)
+            ?: PlaylistPage(
+                sourceId = YOUTUBE_SOURCE_ID,
+                playlistId = browseId.removePrefix("VL"),
+                title = header?.title,
+                songs = InnertubeParser.collectSongsDeep(response),
+                suggested = emptyList(),
+            )
+        return page.copy(
+            playlistId = page.playlistId ?: browseId.removePrefix("VL"),
+            title = page.title ?: header?.title,
+            continuation = page.continuation?.let { "playlist:$it" },
+            libraryState = InnertubeParser.parseLibraryState(response) ?: page.libraryState,
+        )
+    }
+
+    override suspend fun morePlaylist(continuation: String): BrowsePage<Track> {
+        val token = requireKind(continuation, "playlist")
+        val response = runInnertube { innertube.browseContinuation(token) }
+        val page = InnertubeParser.parsePlaylistContinuation(response)
+        return BrowsePage(
+            sourceId = YOUTUBE_SOURCE_ID,
+            items = page.songs,
+            continuation = page.continuation?.let { "playlist:$it" },
+        )
+    }
+
+    override suspend fun watchQueue(track: Track): List<Track> {
+        requireOwned(track)
+        return InnertubeParser.parseWatchQueue(runInnertube { innertube.next(track.nativeId) })
+    }
+
+    override suspend fun account(): Account? =
+        InnertubeParser.parseAccount(runInnertube { innertube.accountMenu() })
+
+    override suspend fun accountChannels(): List<AccountChannel> {
+        val fromList = runCatchingInnertube { innertube.accountsList() }
+            ?.let { InnertubeParser.parseAccountChannels(it) }
+            .orEmpty()
+        if (fromList.isNotEmpty()) return fromList
+        return runInnertube { innertube.accountSwitcher() }
+            .let { InnertubeParser.parseAccountChannels(it) }
+    }
+
+    override suspend fun userPlaylists(): List<UserPlaylist> =
+        InnertubeParser.parseUserPlaylists(runInnertube { innertube.browse("FEmusic_liked_playlists") })
+
+    override suspend fun libraryState(browseId: String): LibraryState? =
+        InnertubeParser.parseLibraryState(runInnertube { innertube.browse(browseId) })
+
+    override suspend fun subscriptionState(browseId: String): SubscriptionState? =
+        InnertubeParser.parseArtistPage(runInnertube { innertube.browse(browseId) }).subscription
+
+    override suspend fun rate(track: Track, status: LikeStatus) {
+        requireOwned(track)
+        runInnertube { innertube.rate(track.nativeId, status) }
+    }
+
+    override suspend fun setSubscribed(channelId: String, subscribed: Boolean) {
+        runInnertube { innertube.setSubscribed(channelId, subscribed) }
+    }
+
+    override suspend fun createPlaylist(title: String, description: String?): String =
+        runInnertube { innertube.createPlaylist(title, PlaylistPrivacy.PRIVATE, description) }
+
+    override suspend fun deletePlaylist(playlistId: String) {
+        runInnertube { innertube.deletePlaylist(playlistId) }
+    }
+
+    override suspend fun addToPlaylist(playlistId: String, tracks: List<Track>): Map<String, String> {
+        tracks.forEach(::requireOwned)
+        return runInnertube { innertube.addToPlaylist(playlistId, tracks.map { it.nativeId }) }
+    }
+
+    override suspend fun removeFromPlaylist(playlistId: String, entries: List<Pair<String, String>>) {
+        runInnertube { innertube.removeFromPlaylist(playlistId, entries) }
+    }
+
+    override suspend fun renamePlaylist(playlistId: String, title: String) {
+        runInnertube { innertube.renamePlaylist(playlistId, title) }
+    }
+
+    override suspend fun setPlaylistPrivacy(playlistId: String, privacy: PlaylistPrivacy) {
+        runInnertube { innertube.setPlaylistPrivacy(playlistId, privacy) }
+    }
+
+    // ---- helpers ------------------------------------------------------------
+
+    private fun requireOwned(track: Track) {
+        if (track.sourceId != YOUTUBE_SOURCE_ID) {
+            throw SourceException(SourceError.Unsupported("browse:$id:${track.sourceId}"))
+        }
+    }
+
+    private fun requireKind(continuation: String, kind: String): String {
+        val prefix = "$kind:"
+        require(continuation.startsWith(prefix)) { "continuation is for a different page kind" }
+        return continuation.removePrefix(prefix)
+    }
+
+    private suspend fun <T> runInnertube(block: suspend () -> T): T =
+        try {
+            block()
+        } catch (e: Innertube.NotSignedInException) {
+            throw e
+        } catch (e: Innertube.UnplayableException) {
+            throw SourceException(
+                if (e.looksLikeBotCheck) SourceError.BotCheck else SourceError.Unavailable(e.message ?: "unavailable"),
+            )
+        } catch (e: HttpRequestTimeoutException) {
+            throw SourceException(SourceError.Offline)
+        } catch (e: IOException) {
+            throw SourceException(SourceError.Offline)
+        }
+
+    private suspend fun runCatchingInnertube(block: suspend () -> JsonObject): JsonObject? =
+        runCatching { runInnertube(block) }.getOrNull()
+}
