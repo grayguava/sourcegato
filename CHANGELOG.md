@@ -5,6 +5,26 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+### Added
+
+- `:youtube` module (new): pure Innertube parsing behind the `api` browse
+  models — `InnertubeParser` (search/home/artist/playlist/library pages,
+  watch queue, account, library/ownership reads), `Captions` (caption
+  track picking, XML/JSON3 body → synced lines, lyrics-likeness vetting),
+  `WatchPage` (watch-page plays/date/length, credits page parsing and
+  endpoint hunt). No fetching yet; the client and stream resolution land
+  in following slices. `spreadWords`/`singingMs` moved to `api/lyrics`
+  (pure helpers, shared by lyrics and captions); `LrcParser.spreadWords`
+  delegates, unchanged behavior.
+
+### Changed
+
+- `:api`: `HomeShelf.personal` and `UserPlaylist.subtitle` added (fields
+  the youtube parser already produces); `UserPlaylist` simplified to
+  playlistId/title/subtitle/thumbnailUrl with derived `browseId`.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

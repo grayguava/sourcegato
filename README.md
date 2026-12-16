@@ -20,6 +20,7 @@ aggregator artifact.
 | `:lyrics` | Synced/plain lyrics from nine sources, with vetting and cross-source timing correction. |
 | `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
 | `:artwork` | Album covers, artist photos, and playback art, with per-result source ids. |
+| `:youtube` | YouTube/YouTube Music parsing (browse models, captions, watch-page credits). Client and streams follow. |
 
 ## Supported sources
 
@@ -41,9 +42,10 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.6.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.6.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.6.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.7.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.7.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.7.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.7.0")
 ```
 
 ## Documentation
@@ -60,8 +62,8 @@ implementation("com.github.grayguava.sourcegato:artwork:0.6.0")
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.6.0` in preparation (browse/audio/video contracts); `0.5.0`
-published with live service config.
+Status: `0.7.0` in preparation (youtube parsers); `0.6.0` published with
+browse/audio/video contracts.
 
 ## What this is not
 

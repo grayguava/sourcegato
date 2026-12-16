@@ -7,11 +7,19 @@ reset this file to the empty skeleton before new work lands.
 Sections with nothing to say are deleted, not left empty.
 -->
 
-Platform contracts for the youtube phase: `Track`, browse, and audio/video stream surfaces in `:api`, with routing by source id. Implementations follow in the next slices.
+New `:youtube` module: Innertube parsing (browse pages, captions, watch-page credits) behind the `api` models. Fetching and streams follow in the next slices.
+
+```kotlin
+implementation("com.github.grayguava.sourcegato:youtube:0.7.0")
+```
 
 ### Added
 
-- `:api`: `Track` plus `browse`/`audio`/`video` packages (`BrowseProvider`, `AudioSource`, `VideoSource`, `StreamInfo`, `StreamRouter`). Every result carries its platform's stable source id; continuations are opaque.
+- `:youtube`: `InnertubeParser`, `Captions`, and `WatchPage` — pure payload-to-model parsing for search/home/artist/playlist/library pages, caption bodies, and song credits. `spreadWords` moved to `api/lyrics` so caption parsing shares it without an impl-module dependency.
+
+### Changed
+
+- `:api`: `HomeShelf.personal` and `UserPlaylist.subtitle` added; `UserPlaylist` simplified (derived `browseId`).
 
 **Commit**:
 ```

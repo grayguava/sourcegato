@@ -85,6 +85,11 @@ public data class HomeShelf(
     public val moreBrowseId: String? = null,
     /** Opaque platform params for the "more" request. */
     public val moreParams: String? = null,
+    /**
+     * The account's own shelf (YouTube Music's Speed dial): picked for the
+     * account itself, its photo by the heading. Most consumers do not show it.
+     */
+    public val personal: Boolean = false,
 )
 
 /** One server-defined group of browsing buttons (moods, genres). */
@@ -198,18 +203,20 @@ public enum class PlaylistPrivacy(public val apiValue: String) {
     }
 }
 
-/** A playlist the signed-in account owns, as the library lists it. */
+/**
+ * A playlist the signed-in account owns or follows, as the library lists it.
+ *
+ * [playlistId] is the raw id (no page prefix), because that is what edit
+ * endpoints take; [browseId] is the same playlist addressed as a page.
+ * Keeping both spares every caller from remembering which prefix each side wants.
+ */
 public data class UserPlaylist(
     public val sourceId: String,
     public val playlistId: String,
     public val title: String,
+    public val subtitle: String,
     public val thumbnailUrl: String?,
-    public val songCount: Int?,
-    public val authorName: String?,
-    public val browseId: String?,
-    public val privacy: PlaylistPrivacy?,
-    /** Whether the session may edit this playlist's contents. */
-    public val editable: Boolean,
-    /** Whether the session owns it (as opposed to following it). */
-    public val owned: Boolean,
-)
+) {
+    /** The same playlist addressed as a page (`"VL<playlistId>"` on YouTube). */
+    public val browseId: String get() = "VL$playlistId"
+}
