@@ -76,12 +76,13 @@ is sidestepped by bumping, never by retargeting.
    line there as user-facing work lands, so notes are written from what
    shipped instead of remembered at release time.
 2. Push `main` to `github.com/grayguava/sourcegato`. The `Draft release`
-   workflow runs on any change to the `version` file and opens a draft
-   GitHub release tagged with that version, notes copied from
-   `.github/RELEASE_TEMPLATE.md` with `<commit>`, `<previous>` and `<tag>`
-   substituted. It does nothing if a release for the tag already exists.
-   To backfill a draft by hand, run the workflow from the Actions tab
-   (`workflow_dispatch`, tag input optional).
+   workflow runs on any change to the `version` file: `preflight` (parse
+   the version, refuse an existing tag), then `test` (all four unit suites
+   via `.github/actions/android-setup`), then `draft` (notes copied from
+   `.github/RELEASE_TEMPLATE.md` by `.github/scripts/release/draft-release.sh`
+   with `<commit>`, `<previous>` and `<tag>` substituted). A red test suite
+   leaves no draft. To backfill a draft by hand, run the workflow from the
+   Actions tab (`workflow_dispatch`, tag input optional).
 3. Review the draft, then publish it. Publishing creates the tag at the
    draft's target commit; that is the tag JitPack builds. Never move a
    tag, and do not retarget a published draft. After publishing, reset

@@ -14,39 +14,83 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Actions are pinned to the commit of the release named beside them: a tag can be
+# moved under the same name, a commit cannot.
+
 jobs:
-  draft:
+  preflight:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Create draft release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read version
+        id: version
         env:
-          GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="$(tr -d '[:space:]' < version)"
-          if [ -n "${INPUT_TAG:-}" ]; then
-            tag="$(printf %s "$INPUT_TAG" | tr -d '[:space:]')"
-          fi
-          if ! printf %s "$tag" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$'; then
-            echo "::error::Not a valid version: $tag"
+          if [ ! -f version ]; then
+            echo "version file not found"
             exit 1
           fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists, nothing to do."
-            exit 0
+          version="$(tr -d ' \t\r\n' < version)"
+          if [ -n "${INPUT_TAG:-}" ]; then
+            version="$(printf %s "$INPUT_TAG" | tr -d ' \t\r\n')"
           fi
-          # The release before this one, for the changelog link. The draft for
-          # this release does not exist yet, so the newest published one is last.
-          previous="$(gh release list --limit 1 --json tagName --jq '.[0].tagName' || true)"
-          if [ -z "$previous" ]; then previous="$tag"; fi
-          notes="$(sed -e "s|<commit>|$GITHUB_SHA|g" -e "s|<previous>|$previous|g" \
-            -e "s|<tag>|$tag|g" .github/RELEASE_TEMPLATE.md)"
-          printf '%s\n' "$notes" > "$RUNNER_TEMP/release-notes.md"
-          gh release create "$tag" \
-            --draft \
-            --title "$tag" \
-            --target "$GITHUB_SHA" \
-            --notes-file "$RUNNER_TEMP/release-notes.md"
-          echo "Draft release $tag created at $GITHUB_SHA. Review it, then publish: publishing creates the tag, and JitPack builds from that tag."
+          if ! printf %s "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Not a valid version: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          existing="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$existing" ]; then
+            echo "Tag $TAG already exists. Bump version."
+            exit 1
+          fi
+
+  test:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/android-setup
+
+      - name: Run the unit tests
+        run: ./gradlew :net:test :songinfo:test :lyrics:testDebugUnitTest :artwork:testDebugUnitTest
+
+  draft:
+    needs: [preflight, test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: bash .github/scripts/release/draft-release.sh "$TAG"

@@ -1,0 +1,30 @@
+name: Android build setup
+description: >-
+  Java 17, the Android SDK packages the build needs, and Gradle's caches.
+  The release jobs all start with this, so they cannot drift apart.
+
+# Actions are pinned to the commit of the release named beside them: a tag can be
+# moved under the same name, a commit cannot.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    # The runner ships an Android SDK with a current command-line-tools, so the
+    # packages the build needs are installed with it directly.
+    - name: Install the Android SDK packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        sdkmanager="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1 || true)"
+        if [ -z "$sdkmanager" ]; then
+          sdkmanager="$(command -v sdkmanager)"
+        fi
+        yes | "$sdkmanager" --licenses > /dev/null || true
+        "$sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
