@@ -77,8 +77,7 @@ live service config.
 
 [![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
-GPL-3.0 (see [LICENSE](LICENSE)). That comes from the `youtube` module's
-NewPipeExtractor link, and it means sourcegato cannot be used in
-closed-source apps. Provider services are accessed over their public web
-endpoints at runtime; see [Third party notices](THIRD_PARTY_NOTICES.md). No affiliation with, or
+That restriction comes from the `youtube` module's NewPipeExtractor link.
+Provider services are accessed over their public web endpoints at runtime;
+see [Third party notices](THIRD_PARTY_NOTICES.md). No affiliation with, or
 endorsement by, any provider.
