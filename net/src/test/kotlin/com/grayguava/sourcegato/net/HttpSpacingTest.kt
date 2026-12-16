@@ -49,6 +49,33 @@ class HttpSpacingTest {
     }
 
     @Test
+    fun nonSuccessAnswersThrowTypedHttpException() = runBlocking {
+        val failing = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(503)
+                    .message("Service Unavailable")
+                    .header("Retry-After", "7")
+                    .body("busy".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(failing).build())
+        val error = try {
+            http.text("https://musicbrainz.org/ws/2/recording/")
+            null
+        } catch (e: HttpException) {
+            e
+        }
+        assertTrue("expected HttpException, got $error", error != null)
+        assertTrue("code ${error!!.code}, want 503", error.code == 503)
+        assertTrue("retry-after ${error.retryAfterMs}ms, want 7000ms", error.retryAfterMs == 7_000L)
+    }
+
+    @Test
     fun otherHostsAreNotSpaced() = runBlocking {
         val recorder = Recorder()
         val http = httpWith(recorder)

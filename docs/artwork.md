@@ -12,7 +12,7 @@ and every result names its supplier by stable id (`sourceId`).
 
 ## Dependency
 
-`:artwork` first ships in `0.3.0`.
+`:artwork` first shipped in `0.3.0`.
 
 ```kotlin
 repositories {
@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.3.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.4.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -56,11 +56,11 @@ catalogue above it may replace the cover, one below it never will.
 // primary artist for you, as every catalogue expects.
 val cover: CoverResult? = service.coverFor(
     title = title, artist = artist, album = albumName,
-    durationMs = exactDurationMs, existingUrl = thumbnailUrl,
+    durationMs = exactDurationMs,
 )
 
 // Raw path: you supply already-cleaned scalars.
-service.coverFor(CoverRequest(title, artist, album, durationMs, thumbnailUrl))
+service.coverFor(CoverRequest(title, artist, album, durationMs))
 
 // Already resolved, before anything displays: first answer in order.
 service.cached(title, artist, albumName)

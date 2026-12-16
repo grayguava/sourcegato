@@ -5,8 +5,6 @@ package com.grayguava.sourcegato.api.artwork
  * the shape every source searches with ([title]/[artist] cleaned, one primary
  * artist). No track model: a caller with one extracts these fields itself.
  *
- * [existingUrl] is the art the song already has, passed so a source can answer
- * "that is already the cover" instead of a URL (see [CoverAnswer.AlreadyThere]).
  * [durationMs] is the caller's exact length, or 0 when unknown yet.
  */
 public data class CoverRequest(
@@ -14,7 +12,6 @@ public data class CoverRequest(
     public val artist: String,
     public val album: String? = null,
     public val durationMs: Long = 0,
-    public val existingUrl: String? = null,
 )
 
 /**
@@ -94,4 +91,11 @@ public interface ArtistArtProvider {
     public val id: String
 
     public suspend fun art(artistName: String): ArtistArt?
+
+    /**
+     * What is already known for [artistName] without asking, or null when
+     * never asked (or when this source has none). Default null: a source
+     * without a session cache has nothing to report.
+     */
+    public fun cached(artistName: String): ArtistArt? = null
 }

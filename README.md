@@ -41,9 +41,9 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.3.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.3.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.3.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.4.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.4.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.4.0")
 ```
 
 ## Documentation
@@ -58,8 +58,8 @@ implementation("com.github.grayguava.sourcegato:artwork:0.3.0")
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.3.0` in preparation (adds `:artwork`); `0.1.2` published with
-per-host request spacing in `:net`.
+Status: `0.4.0` in preparation (typed HTTP errors, configurable spacing);
+`0.3.0` published with `:artwork`.
 
 ## What this is not
 

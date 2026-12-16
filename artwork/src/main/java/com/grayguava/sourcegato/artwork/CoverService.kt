@@ -138,7 +138,6 @@ public class CoverService(
         artist: String,
         album: String? = null,
         durationMs: Long = 0,
-        existingUrl: String? = null,
     ): CoverResult? {
         val cleaned = TrackNameCleaner.clean(title, artist)
         return coverFor(
@@ -147,7 +146,6 @@ public class CoverService(
                 artist = primaryArtist(cleaned.artist),
                 album = album,
                 durationMs = durationMs,
-                existingUrl = existingUrl,
             ),
         )
     }
@@ -186,7 +184,7 @@ public class CoverService(
      * answer, or null when never asked (or when the source has none).
      */
     public fun cachedArtistArt(artistName: String): ArtistArt? =
-        (artistArtSource as? AppleArtistArtProvider)?.cached(artistName)
+        artistArtSource.cached(artistName)
 
     /**
      * Every enabled provider's answer, as each comes in, for a picker UI.

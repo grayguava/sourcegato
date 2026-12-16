@@ -5,6 +5,23 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- `:net`: typed `HttpException(code, url, retryAfterMs)` for non-success
+  statuses (an `IOException` subtype, so existing catches keep working);
+  `Retry-After` parsed. Spacing map is now a constructor parameter
+  (`Http.DEFAULT_SPACING_MS` defaults: MusicBrainz 1100ms, iTunes 3100ms).
+
+### Changed
+
+- `:artwork`: `ArtistArtProvider.cached()` added to the interface (default
+  null); `CoverService.cachedArtistArt` no longer casts to the concrete
+  Apple provider, so custom providers report their own session answers.
+- `:artwork`: `CoverRequest.existingUrl` removed (no bundled provider read
+  it) along with the `coverFor(..., existingUrl)` convenience parameter.
+
 ## [0.3.0] - 2026-12-16
 
 Adds `:artwork`: album covers from Apple Music, Deezer, and the Cover Art

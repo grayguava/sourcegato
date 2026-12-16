@@ -35,7 +35,7 @@ class CoverServiceTest {
         }
     }
 
-    private fun request() = CoverRequest(title = "Song", artist = "Artist", durationMs = 200_000, existingUrl = "https://img/own.jpg")
+    private fun request() = CoverRequest(title = "Song", artist = "Artist", durationMs = 200_000)
 
     @Test
     fun firstAnswerInConsumerOrderWins() = runBlocking {

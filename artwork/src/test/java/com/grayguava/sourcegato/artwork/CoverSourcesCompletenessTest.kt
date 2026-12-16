@@ -42,7 +42,7 @@ class CoverSourcesCompletenessTest {
             http = Http(OkHttpClient()),
         )
         // Apple (duration-gated fake still answers None): nothing matches, YouTube Music stops it there.
-        val result = service.coverFor(CoverRequest(title = "Song", artist = "Artist", durationMs = 200_000, existingUrl = "https://img/own.jpg"))
+        val result = service.coverFor(CoverRequest(title = "Song", artist = "Artist", durationMs = 200_000))
         assertEquals(null, result)
         assertTrue("Deezer and archive sit below YouTube Music and are never reached", asked.none { it == ArtworkSources.DEEZER || it == ArtworkSources.COVER_ART_ARCHIVE })
     }

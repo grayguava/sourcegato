@@ -1,6 +1,10 @@
 package com.grayguava.sourcegato.net
 
 import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -8,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 /**
  * The one HTTP client sourcegato speaks through. It wraps the host app's own
@@ -20,14 +25,15 @@ import okhttp3.Request
  * providers and the host's own lookups alike — is covered by one timer. The
  * wait holds only a clock lock, never the request itself: spaced requests
  * still run in parallel. All other hosts are never spaced.
+ *
+ * Failures are typed: a non-success status throws [HttpException] carrying
+ * the status code and any `Retry-After`, so callers can tell rate-limited
+ * from gone.
  */
-public class Http(public val client: OkHttpClient) {
-
-    /** Hosts with a minimum gap between consecutive request starts, in ms. */
-    private val spacingMs = mapOf(
-        "musicbrainz.org" to 1_100L,
-        "itunes.apple.com" to 3_100L,
-    )
+public class Http(
+    public val client: OkHttpClient,
+    private val spacingMs: Map<String, Long> = DEFAULT_SPACING_MS,
+) {
 
     private class HostClock {
         val lock = Mutex()
@@ -38,7 +44,8 @@ public class Http(public val client: OkHttpClient) {
 
     /**
      * A GET whose answer is read as text, bounded so an endless or enormous
-     * body cannot use up memory. Throws when the request fails.
+     * body cannot use up memory. Throws [IOException] when the request fails
+     * (a non-success status throws [HttpException]).
      *
      * The body is read to its end, however short it is: asking the reader for
      * exactly `limit` bytes throws when the answer is smaller than that.
@@ -51,7 +58,7 @@ public class Http(public val client: OkHttpClient) {
             val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
             awaitTurn(request.url.host)
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+                if (!response.isSuccessful) throw httpException(url, response)
                 val stream = response.body.byteStream()
                 val answer = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)
@@ -83,4 +90,38 @@ public class Http(public val client: OkHttpClient) {
             clock.lastStartMs = System.nanoTime() / 1_000_000
         }
     }
+
+    private fun httpException(url: String, response: Response): HttpException = HttpException(
+        code = response.code,
+        url = url,
+        retryAfterMs = parseRetryAfter(response.header("Retry-After")),
+    )
+
+    private fun parseRetryAfter(value: String?): Long? {
+        val text = value?.trim().takeIf { !it.isNullOrEmpty() } ?: return null
+        text.toLongOrNull()?.let { return it.coerceAtLeast(0) * 1_000 }
+        val whenMs = runCatching { ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME) }.getOrNull()
+            ?.toInstant()?.toEpochMilli() ?: return null
+        return (whenMs - System.currentTimeMillis()).coerceAtLeast(0)
+    }
+
+    public companion object {
+        /** Polite-rate hosts and their minimum gap between request starts, in ms. */
+        public val DEFAULT_SPACING_MS: Map<String, Long> = mapOf(
+            "musicbrainz.org" to 1_100L,
+            "itunes.apple.com" to 3_100L,
+        )
+    }
 }
+
+/**
+ * A non-success HTTP answer: the status [code] plus any `Retry-After` the
+ * server sent ([retryAfterMs], null when it sent none). Extends [IOException]
+ * so existing catches keep working; branch on [code] (429/503 mean retry,
+ * 404 means gone) instead of parsing a message.
+ */
+public class HttpException(
+    public val code: Int,
+    public val url: String,
+    public val retryAfterMs: Long? = null,
+) : IOException("HTTP $code for $url")

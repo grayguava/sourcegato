@@ -35,7 +35,8 @@ internal class AppleArtistArtProvider(private val http: Http) : ArtistArtProvide
     }
 
     /** What's already known for [artistName] without asking. */
-    fun cached(artistName: String): ArtistArt? = synchronized(cache) { cache[normalizedName(artistName)] }?.art
+    override fun cached(artistName: String): ArtistArt? =
+        synchronized(cache) { cache[normalizedName(artistName)] }?.art
 
     override suspend fun art(artistName: String): ArtistArt? {
         val key = normalizedName(artistName)
