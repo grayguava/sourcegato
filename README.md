@@ -65,9 +65,6 @@ implementation("com.github.grayguava.sourcegato:youtube:0.9.0")
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.9.0` in preparation (generic feed paging, video ladder);
-`0.8.0` published with playback correctness and Http coalescing.
-
 ## What this is not
 
 - Not a player or playback engine; no queue, downloads UI or persistence.

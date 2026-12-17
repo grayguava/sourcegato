@@ -57,11 +57,12 @@ public class YoutubeStreams(
 
     override suspend fun videoPair(track: Track, quality: StreamQuality): com.grayguava.sourcegato.api.video.VideoPair {
         requireOwned(track)
-        // Adaptive pair: best muxed video we can mint, plus the audio walk's
-        // own stream. Each side is independently probed by the resolver.
+        // The YouTube ladder is muxed: the video stream already carries
+        // audio, so the audio side stays null. Resolving a second audio
+        // stream here would only make a merging consumer download the
+        // same sound twice.
         val video = videoStream(track, quality)
-        val audio = stream(track, quality)
-        return com.grayguava.sourcegato.api.video.VideoPair(video = video, audio = audio)
+        return com.grayguava.sourcegato.api.video.VideoPair(video = video, audio = null)
     }
 
     private fun qualityCeilingQuality(): StreamQuality = when {

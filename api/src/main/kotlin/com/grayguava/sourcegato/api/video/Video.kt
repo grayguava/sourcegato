@@ -22,11 +22,10 @@ public interface VideoSource {
      * An adaptive pair for [track] at [quality]: separate video-only and
      * audio-only streams for muxing by the player.
      *
-     * Default derives the pair from [videoStream] + the audio surface when
-     * the platform also implements audio; providers without a separate
-     * audio surface should override. Throws Unsupported by default so a
-     * platform that only serves muxed streams fails loudly instead of
-     * silently returning the same URL twice.
+     * A provider whose [videoStream] is already muxed should override and
+     * return that stream with the audio side null, rather than resolving a
+     * second audio stream a merging consumer would only download twice.
+     * The default throws Unsupported.
      */
     public suspend fun videoPair(
         track: Track,

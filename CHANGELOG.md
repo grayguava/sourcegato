@@ -5,6 +5,12 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+### Changed
+
+- `:youtube`: `videoPair` on the muxed ladder now returns a null audio side
+  instead of resolving a separate audio stream beside video that already
+  carries sound.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added
