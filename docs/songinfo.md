@@ -18,7 +18,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:songinfo:0.6.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.7.0")
 ```
 
 `:api` and `:net` arrive transitively through `:songinfo` as well.

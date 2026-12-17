@@ -7,11 +7,25 @@ Platform surfaces in `api`: `Track`, `api/browse` (search/browse/pages),
 
 ## Wiring `:youtube`
 
-One shared `Http` instance feeds everything:
+One shared `Http` instance feeds everything. The optional InnerTubeX
+engine needs its own prefs/PoToken/player-dir assembly; without it the
+resolver still works (player-client walk, then NewPipe), it just loses the
+InnerTubeX alternation and PoToken path:
 
 ```kotlin
 val http = Http(sharedOkHttpClient)
 val innertube = Innertube(http, logger)
+
+// Optional: InnerTubeX engine + BotGuard PoTokens.
+val innerTubeX = InnerTubeXResolver(
+    http = http,
+    innertube = innertube,
+    logger = logger,
+    prefs = context.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE),
+    poTokens = PoTokenGenerator(context, logger, sharedOkHttpClient),
+    playerDir = File(context.filesDir, "innertubex_players").apply { mkdirs() },
+).apply { init() }
+
 val browse = YoutubeBrowse(innertube)
 val streams = YoutubeStreams(StreamResolver(http, innertube, innerTubeX, logger))
 val captions = YoutubeCaptions(innertube, http)

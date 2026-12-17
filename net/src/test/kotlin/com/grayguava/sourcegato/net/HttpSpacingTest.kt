@@ -76,6 +76,29 @@ class HttpSpacingTest {
     }
 
     @Test
+    fun transientStatusIsRetriedOnceWhenConfigured() = runBlocking {
+        var calls = 0
+        val flaky = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                calls++
+                val ok = calls > 1
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(if (ok) 200 else 503)
+                    .message(if (ok) "OK" else "Service Unavailable")
+                    .header("Retry-After", "0")
+                    .body((if (ok) "ok" else "busy").toResponseBody("text/plain".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(flaky).build(), maxAttempts = 2)
+        val answer = http.text("https://musicbrainz.org/ws/2/recording/")
+        assertTrue("answer $answer after $calls calls, want ok after 2", answer == "ok" && calls == 2)
+    }
+
+    @Test
     fun otherHostsAreNotSpaced() = runBlocking {
         val recorder = Recorder()
         val http = httpWith(recorder)

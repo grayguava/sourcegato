@@ -5,6 +5,24 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- `:net`: bounded retry for transient statuses (429/503) in `Http.text`,
+  through the spacing turn again honoring `Retry-After` (capped at 30s).
+  Attempts are configurable (`maxAttempts`, default 1 = no retry, the
+  previous behavior).
+
+### Changed
+
+- `:youtube`: Ktor deps demoted from `api` to `implementation` (no public
+  signature leaks Ktor types, so consumers no longer inherit Ktor 3.6.2).
+- `:youtube`: `po_token.html` bundled in the AAR (was read from the
+  consumer's assets by exact name); consumer ProGuard rules shipped in the
+  AAR for the reflection-reached libraries (NewPipe, Rhino, InnerTubeX,
+  Ktor, protobuf).
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

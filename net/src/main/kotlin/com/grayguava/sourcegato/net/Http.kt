@@ -1,10 +1,9 @@
 package com.grayguava.sourcegato.net
 
 import java.io.IOException
-import java.time.Duration
-import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -29,10 +28,17 @@ import okhttp3.Response
  * Failures are typed: a non-success status throws [HttpException] carrying
  * the status code and any `Retry-After`, so callers can tell rate-limited
  * from gone.
+ *
+ * [maxAttempts] bounds plain-GET retries for transient statuses (429/503):
+ * the retry goes through the spacing turn again and waits the server's
+ * `Retry-After` (capped at [MAX_RETRY_AFTER_MS]) when it sends one. Default
+ * 1 (no retry) preserves the historical one-shot behavior; services that
+ * want absorption opt in.
  */
 public class Http(
     public val client: OkHttpClient,
     private val spacingMs: Map<String, Long> = DEFAULT_SPACING_MS,
+    private val maxAttempts: Int = 1,
 ) {
 
     private class HostClock {
@@ -53,25 +59,39 @@ public class Http(
      * Suspends: the call happens off the caller's thread, so it can be asked
      * for from the main one.
      */
-    public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String =
-        withContext(Dispatchers.IO) {
-            val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+    public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String {
+        val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+        var attempt = 0
+        while (true) {
+            attempt++
             awaitTurn(request.url.host)
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw httpException(url, response)
-                val stream = response.body.byteStream()
-                val answer = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                var read = 0L
-                while (true) {
-                    val count = stream.read(buffer)
-                    if (count < 0) break
-                    read += count
-                    if (read > limit) throw IOException("The answer from $url is too large")
-                    answer.write(buffer, 0, count)
-                }
-                answer.toByteArray().toString(Charsets.UTF_8)
+            try {
+                return withContext(Dispatchers.IO) { fetchOnce(request, url, limit) }
+            } catch (e: HttpException) {
+                if (attempt >= maxAttempts || e.code !in RETRYABLE_CODES) throw e
+                val waitMs = (e.retryAfterMs ?: DEFAULT_RETRY_WAIT_MS).coerceIn(0L, MAX_RETRY_AFTER_MS)
+                if (waitMs > 0) delay(waitMs)
+            } catch (e: CancellationException) {
+                throw e
             }
+        }
+    }
+
+    private fun fetchOnce(request: Request, url: String, limit: Long): String =
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw httpException(url, response)
+            val stream = response.body.byteStream()
+            val answer = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var read = 0L
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                read += count
+                if (read > limit) throw IOException("The answer from $url is too large")
+                answer.write(buffer, 0, count)
+            }
+            answer.toByteArray().toString(Charsets.UTF_8)
         }
 
     /**
@@ -84,9 +104,12 @@ public class Http(
         val spacing = spacingMs[host] ?: return
         val clock = synchronized(clocks) { clocks.getOrPut(host) { HostClock() } }
         clock.lock.withLock {
-            val now = System.nanoTime() / 1_000_000
-            val wait = spacing - (now - clock.lastStartMs)
-            if (clock.lastStartMs != 0L && wait > 0) delay(wait)
+            while (true) {
+                val now = System.nanoTime() / 1_000_000
+                val wait = spacing - (now - clock.lastStartMs)
+                if (clock.lastStartMs == 0L || wait <= 0) break
+                delay(wait + 1)
+            }
             clock.lastStartMs = System.nanoTime() / 1_000_000
         }
     }
@@ -98,7 +121,7 @@ public class Http(
     )
 
     private fun parseRetryAfter(value: String?): Long? {
-        val text = value?.trim().takeIf { !it.isNullOrEmpty() } ?: return null
+        val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         text.toLongOrNull()?.let { return it.coerceAtLeast(0) * 1_000 }
         val whenMs = runCatching { ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME) }.getOrNull()
             ?.toInstant()?.toEpochMilli() ?: return null
@@ -111,6 +134,15 @@ public class Http(
             "musicbrainz.org" to 1_100L,
             "itunes.apple.com" to 3_100L,
         )
+
+        /** Statuses worth one more knock: rate-limited or the catalogue is busy. */
+        public val RETRYABLE_CODES: Set<Int> = setOf(429, 503)
+
+        /** Wait when a retryable answer carries no `Retry-After`. */
+        public const val DEFAULT_RETRY_WAIT_MS: Long = 1_000L
+
+        /** Hard cap on any single retry wait, whatever the server asks for. */
+        public const val MAX_RETRY_AFTER_MS: Long = 30_000L
     }
 }
 

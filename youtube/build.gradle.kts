@@ -17,6 +17,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        consumerProguardFiles("consumer-rules.pro")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -87,11 +88,12 @@ dependencies {
 
     implementation(files(newPipeExtractorStripped.map { it.archiveFile.get().asFile }))
 
-    // Innertube client. Ktor stays inside this module: consumers never see it.
-    api("io.ktor:ktor-client-core:3.6.2")
-    api("io.ktor:ktor-client-okhttp:3.6.2")
-    api("io.ktor:ktor-client-content-negotiation:3.6.2")
-    api("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
+    // Innertube client. Ktor stays inside this module: no public signature
+    // leaks its types, so it is implementation-only, not api.
+    implementation("io.ktor:ktor-client-core:3.6.2")
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
+    implementation("io.ktor:ktor-client-content-negotiation:3.6.2")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
 
     implementation("androidx.core:core-ktx:1.18.0")
 
