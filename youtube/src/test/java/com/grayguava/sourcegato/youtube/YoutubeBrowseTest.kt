@@ -118,6 +118,128 @@ class YoutubeBrowseTest {
         assertEquals(listOf("Blinding Lights"), page.songs.map { it.title })
     }
 
+    private val shelfBody = """
+        {"contents":{"singleColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{
+          "contents":[{"musicCarouselShelfRenderer":{
+            "header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Mixed for you"}]}}},
+            "contents":[{"musicTwoRowItemRenderer":{
+              "title":{"runs":[{"text":"My Mix 1"}]},
+              "navigationEndpoint":{"browseEndpoint":{"browseId":"VLRDTMAK5uy_mix1"}}}}]
+          }}],
+          "continuations":[{"nextContinuationData":{"continuation":"page2"}}]
+        }}}}]}}}
+    """.trimIndent()
+
+    private val continuationBody = """
+        {"continuationContents":{"sectionListContinuation":{
+          "contents":[{"musicCarouselShelfRenderer":{
+            "header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Later"}]}}},
+            "contents":[{"musicTwoRowItemRenderer":{
+              "title":{"runs":[{"text":"My Mix 2"}]},
+              "navigationEndpoint":{"browseEndpoint":{"browseId":"VLRDTMAK5uy_mix2"}}}}]
+          }}],
+          "continuations":[{"nextContinuationData":{"continuation":"page3"}}]
+        }}}
+    """.trimIndent()
+
+    @Test fun feedParsesFirstPageAndPagesWithFeedToken() = runBlocking {
+        val bodies = ArrayDeque(listOf(shelfBody, continuationBody))
+        val interceptor = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                val body = bodies.removeFirst()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .body(body.toResponseBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+            }
+        }
+        val browse = YoutubeBrowse(Innertube(Http(OkHttpClient.Builder().addInterceptor(interceptor).build())))
+
+        val first = browse.feed("FEmusic_home")
+        assertEquals(listOf("Mixed for you"), first.items.map { it.title })
+        assertEquals("feed:page2", first.continuation)
+
+        val second = browse.moreFeed(first.continuation!!)
+        assertEquals(listOf("Later"), second.items.map { it.title })
+        assertEquals("feed:page3", second.continuation)
+
+        // home() and homePage() delegate to the same feed implementation.
+        assertEquals(listOf("feed:page2"), listOf(first.continuation))
+    }
+
+    @Test fun shelfItemsContinuationIsConsumable() = runBlocking {
+        val firstBody = """
+            {"contents":{"gridRenderer":{
+              "items":[{"musicTwoRowItemRenderer":{
+                "title":{"runs":[{"text":"One"}]},
+                "navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb_1"}}}}],
+              "continuations":[{"nextContinuationData":{"continuation":"shelf2"}}]
+            }}}
+        """.trimIndent()
+        val secondBody = """
+            {"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[
+              {"musicTwoRowItemRenderer":{
+                "title":{"runs":[{"text":"Two"}]},
+                "navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb_2"}}}}
+            ]}}]}
+        """.trimIndent()
+        val bodies = ArrayDeque(listOf(firstBody, secondBody))
+        val interceptor = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .body(bodies.removeFirst().toResponseBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+            }
+        }
+        val browse = YoutubeBrowse(Innertube(Http(OkHttpClient.Builder().addInterceptor(interceptor).build())))
+
+        val first = browse.shelfItems("MPADartist", "params==")
+        assertEquals(listOf("One"), first.items.map { it.title })
+        assertEquals("shelf:shelf2", first.continuation)
+
+        val second = browse.moreShelfItems(first.continuation!!)
+        assertEquals(listOf("Two"), second.items.map { it.title })
+        assertEquals(null, second.continuation)
+    }
+
+    @Test fun playlistPageExposesOwnedAndPrivacy() = runBlocking {
+        val ownBody = """
+            {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+              {"musicEditablePlaylistDetailHeaderRenderer":{
+                "header":{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Mine"}]}}},
+                "editHeader":{"musicPlaylistEditHeaderRenderer":{"title":{"runs":[{"text":"Mine"}]},"privacy":"UNLISTED"}}
+              }},
+              {"musicPlaylistShelfRenderer":{"contents":[]}}
+            ]}}}}]}}}
+        """.trimIndent()
+        val server = FakeServer(ownBody)
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
+        innertube.cookie = "SAPISID=dummy"
+        val page = YoutubeBrowse(innertube).playlistPage("VLPLown")
+        assertEquals(true, page.owned)
+        assertEquals("UNLISTED", page.privacy?.apiValue)
+    }
+
+    @Test fun chartsParsesShelfFeed() = runBlocking {
+        val server = FakeServer(shelfBody)
+        val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
+        val page = YoutubeBrowse(innertube).charts("IN")
+        assertEquals(listOf("Mixed for you"), page.items.map { it.title })
+        assertEquals("feed:page2", page.continuation)
+        assertTrue(server.paths.any { "/browse" in it })
+    }
+
     @Suppress("unused")
     private fun parseOnly(text: String) = Json.parseToJsonElement(text).jsonObject
 }

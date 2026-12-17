@@ -45,10 +45,10 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.8.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.8.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.8.0")
-implementation("com.github.grayguava.sourcegato:youtube:0.8.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.9.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.9.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.9.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.9.0")
 ```
 
 ## Documentation
@@ -65,8 +65,8 @@ implementation("com.github.grayguava.sourcegato:youtube:0.8.0")
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Status: `0.8.0` in preparation (playback/browse/Http correctness);
-`0.7.0` published with Http retry and youtube packaging fixes.
+Status: `0.9.0` in preparation (generic feed paging); `0.8.0` published
+with playback correctness and Http coalescing.
 
 ## What this is not
 

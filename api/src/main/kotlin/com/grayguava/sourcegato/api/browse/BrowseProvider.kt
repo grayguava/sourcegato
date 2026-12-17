@@ -37,6 +37,27 @@ public interface BrowseProvider {
     /** Live search suggestions for [input]. */
     public suspend fun suggestions(input: String): List<String>
 
+    /**
+     * One shelf-shaped feed page for [browseId]: the platform's shelves for
+     * that page, plus the opaque token for its next page. Any browse id whose
+     * page is laid out as shelves works (home, charts, new releases, a mood,
+     * a search category). The app decides what to keep, hide and order.
+     *
+     * Default throws Unsupported: not every platform has shelf-shaped feeds.
+     */
+    public suspend fun feed(
+        browseId: String,
+        params: String? = null,
+    ): BrowsePage<HomeShelf> = throw com.grayguava.sourcegato.api.SourceException(
+        com.grayguava.sourcegato.api.SourceError.Unsupported("feed:$id"),
+    )
+
+    /** Next feed page for [continuation] from [feed]/[moreFeed]. */
+    public suspend fun moreFeed(continuation: String): BrowsePage<HomeShelf> =
+        throw com.grayguava.sourcegato.api.SourceException(
+            com.grayguava.sourcegato.api.SourceError.Unsupported("moreFeed:$id"),
+        )
+
     /** The home feed: shelves of tracks and cards. */
     public suspend fun home(): List<HomeShelf>
 
@@ -48,7 +69,10 @@ public interface BrowseProvider {
     public suspend fun homePage(): BrowsePage<HomeShelf> =
         BrowsePage(id, home())
 
-    /** Next page of a home shelf for [continuation] from [home]/[moreHome]. */
+    /**
+     * The next flat page of home items for [continuation] from
+     * [homePage]/[moreHome]. Prefer [moreFeed] for shelf-shaped paging.
+     */
     public suspend fun moreHome(continuation: String): BrowsePage<ShelfItem>
 
     /** Server-defined mood/genre groups for browsing. */
@@ -68,6 +92,15 @@ public interface BrowseProvider {
     ): BrowsePage<ShelfItem> = throw com.grayguava.sourcegato.api.SourceException(
         com.grayguava.sourcegato.api.SourceError.Unsupported("shelfItems:$id"),
     )
+
+    /**
+     * The next shelf-items page for [continuation] from [shelfItems].
+     * Default throws Unsupported, matching [shelfItems] itself.
+     */
+    public suspend fun moreShelfItems(continuation: String): BrowsePage<ShelfItem> =
+        throw com.grayguava.sourcegato.api.SourceException(
+            com.grayguava.sourcegato.api.SourceError.Unsupported("moreShelfItems:$id"),
+        )
 
     /**
      * The account's per-track state for [track] (like rating + library
@@ -148,4 +181,11 @@ public data class PlaylistPage(
     public val suggested: List<Track>,
     public val continuation: String? = null,
     public val libraryState: LibraryState? = null,
+    /**
+     * Whether the signed-in account made this playlist (as opposed to merely
+     * saving it), or null when the page does not decide it.
+     */
+    public val owned: Boolean? = null,
+    /** Who can see this playlist, when the account owns it and states it. */
+    public val privacy: PlaylistPrivacy? = null,
 )

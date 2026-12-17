@@ -11,28 +11,23 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Highlights
 
-- `:youtube` playback is correct for generic consumers: full `StreamInfo` (headers, expiry, length, loudness), resolver throws only `SourceException`, `StreamResolver.create` wires InnerTubeX/PoToken internally.
-- `:api` browse gaps closed additively: `homePage`, `shelfItems`, `trackMenu`, playlist subtitle/thumbnail.
-- `:net`: retry defaults on (2 attempts), identical concurrent GETs coalesce.
+- One generic feed primitive: `feed`/`moreFeed` page any shelf-shaped browse id; the app composes and orders.
+- `shelfItems` paging is no longer a dead end (`moreShelfItems`), and playlist pages expose `owned`/`privacy`.
 
 ### Features
 
-- `:api`: `BrowseProvider.homePage()`, `shelfItems(browseId, params)`, `trackMenu(track)` with non-breaking defaults; `PlaylistPage.subtitle`/`thumbnailUrl`; `TrackMenu`.
-- `:youtube`: `StreamResolver.resolveStream`; `StreamResolver.create(http, innertube, context, logger)` factory; `urlExpiresAtMs`/`urlContentLength`.
+- `:api`: `BrowseProvider.feed(browseId, params)`, `moreFeed(continuation)`, `moreShelfItems(continuation)` (non-breaking `Unsupported` defaults); `PlaylistPage.owned`/`privacy`.
+- `:youtube`: `YoutubeBrowse.feed`/`moreFeed` with home fallback parsing, `charts(country)` convenience, `moreHome` accepting `feed:` and legacy `home:` tokens.
 
 ### Fixes
 
-- `:youtube`: `StreamInfo` now carries headers/expiry/contentLength/loudnessDb/codec (was url/mime/bitrate only, with a silent kbps=0 fallback on served-map miss).
-- `:youtube`: resolver public surface throws only `SourceException`; mapping moved in from the facade.
-- `:net`: spacing stamp no longer lands 1ms short of the polite gap.
+- `:youtube`: `shelfItems` continuation now has a consuming method (`moreShelfItems`).
 
 ### Improvements
 
-- `:net`: `maxAttempts` default 2 (was 1); identical concurrent GETs coalesce onto one fetch.
+- `:youtube`: `home()`/`homePage()` delegate to `feed("FEmusic_home")`; one paging implementation instead of two.
 
 ### Docs
-
-- Browse guide wiring snippet fixed (undefined variable, missing InnerTubeX/PoToken assembly now shown via `create`).
 
 ### Internal
 

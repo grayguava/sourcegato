@@ -62,22 +62,61 @@ public class YoutubeBrowse(
     override suspend fun suggestions(input: String): List<String> =
         InnertubeParser.parseSearchSuggestions(runInnertube { innertube.searchSuggestions(input) })
 
-    override suspend fun home(): List<HomeShelf> =
-        InnertubeParser.parseHome(runInnertube { innertube.browse("FEmusic_home") })
-
-    override suspend fun homePage(): BrowsePage<HomeShelf> {
-        val response = runInnertube { innertube.browse("FEmusic_home") }
+    override suspend fun feed(browseId: String, params: String?): BrowsePage<HomeShelf> {
+        val response = runInnertube { innertube.browse(browseId, params) }
         val shelves = InnertubeParser.parseHome(response)
+            .ifEmpty { InnertubeParser.parseHomeContinuation(response) }
         val next = InnertubeParser.sectionListContinuation(response)
         return BrowsePage(
             sourceId = YOUTUBE_SOURCE_ID,
             items = shelves,
-            continuation = next?.let { "home:$it" },
+            continuation = next?.let { "feed:$it" },
         )
     }
 
+    override suspend fun moreFeed(continuation: String): BrowsePage<HomeShelf> {
+        val token = requireKind(continuation, "feed")
+        val response = runInnertube { innertube.browseContinuation(token) }
+        val shelves = InnertubeParser.parseHomeContinuation(response)
+        val next = InnertubeParser.sectionListContinuation(response)
+        return BrowsePage(
+            sourceId = YOUTUBE_SOURCE_ID,
+            items = shelves,
+            continuation = next?.let { "feed:$it" },
+        )
+    }
+
+    /**
+     * The charts feed for [country] (an ISO code, or null for the default
+     * region's charts). Charts select their country through the client's
+     * `charts` call rather than a plain browse, so this stays a
+     * `YoutubeBrowse` convenience instead of part of the generic feed.
+     */
+    public suspend fun charts(country: String?): BrowsePage<HomeShelf> {
+        val response = runInnertube { innertube.charts(country) }
+        val shelves = InnertubeParser.parseHome(response)
+            .ifEmpty { InnertubeParser.parseHomeContinuation(response) }
+        val next = InnertubeParser.sectionListContinuation(response)
+        return BrowsePage(
+            sourceId = YOUTUBE_SOURCE_ID,
+            items = shelves,
+            continuation = next?.let { "feed:$it" },
+        )
+    }
+
+    override suspend fun home(): List<HomeShelf> = feed("FEmusic_home").items
+
+    override suspend fun homePage(): BrowsePage<HomeShelf> = feed("FEmusic_home")
+
     override suspend fun shelfItems(browseId: String, params: String?): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
         val response = runInnertube { innertube.browse(browseId, params) }
+        val page = InnertubeParser.parseShelfItemsPage(response)
+        return BrowsePage(page.sourceId, page.items, page.continuation?.let { "shelf:$it" })
+    }
+
+    override suspend fun moreShelfItems(continuation: String): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
+        val token = requireKind(continuation, "shelf")
+        val response = runInnertube { innertube.browseContinuation(token) }
         val page = InnertubeParser.parseShelfItemsPage(response)
         return BrowsePage(page.sourceId, page.items, page.continuation?.let { "shelf:$it" })
     }
@@ -89,14 +128,17 @@ public class YoutubeBrowse(
     }
 
     override suspend fun moreHome(continuation: String): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
-        val token = requireKind(continuation, "home")
-        val response = runInnertube { innertube.browseContinuation(token) }
-        val shelves = InnertubeParser.parseHomeContinuation(response)
-        val next = InnertubeParser.sectionListContinuation(response)
+        // `feed:` is the current spelling; `home:` tokens minted by 0.8.0
+        // keep working for the rest of this release (session-scoped anyway).
+        val token = when {
+            continuation.startsWith("feed:") -> continuation.removePrefix("feed:")
+            else -> requireKind(continuation, "home")
+        }
+        val page = moreFeed("feed:$token")
         return BrowsePage(
-            sourceId = YOUTUBE_SOURCE_ID,
-            items = shelves.flatMap { it.items },
-            continuation = next?.let { "home:$it" },
+            sourceId = page.sourceId,
+            items = page.items.flatMap { it.items },
+            continuation = page.continuation,
         )
     }
 
@@ -117,6 +159,13 @@ public class YoutubeBrowse(
                 songs = InnertubeParser.collectSongsDeep(response),
                 suggested = emptyList(),
             )
+        // Signed out, no page has a save button, which would read as
+        // "owned"; leave it unknown rather than guessing (see Legato).
+        val owned = if (innertube.cookie != null && InnertubeParser.isEditablePlaylist(browseId)) {
+            InnertubeParser.parsePlaylistOwned(response)
+        } else {
+            null
+        }
         return page.copy(
             playlistId = page.playlistId ?: browseId.removePrefix("VL"),
             title = page.title ?: header?.title,
@@ -124,6 +173,8 @@ public class YoutubeBrowse(
             thumbnailUrl = page.thumbnailUrl ?: header?.thumbnailUrl,
             continuation = page.continuation?.let { "playlist:$it" },
             libraryState = InnertubeParser.parseLibraryState(response) ?: page.libraryState,
+            owned = owned,
+            privacy = if (owned == true) InnertubeParser.parsePlaylistPrivacy(response) else null,
         )
     }
 

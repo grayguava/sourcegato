@@ -5,6 +5,24 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+
+- `:api`: generic feed paging on `BrowseProvider`: `feed(browseId, params)`
+  and `moreFeed(continuation)` (defaults `Unsupported`, so existing
+  providers compile unchanged); `moreShelfItems(continuation)` (default
+  `Unsupported`); `PlaylistPage.owned`/`privacy`. All additive.
+- `:youtube`: `YoutubeBrowse.feed`/`moreFeed` (shelf-shaped pages with the
+  home fallback, `feed:` continuation tokens), `moreShelfItems` closing
+  the `shelf:` dead end, `charts(country)` convenience, and
+  `homePage()`/`home()` delegating to `feed("FEmusic_home")`.
+
+### Changed
+
+- `:youtube`: `moreHome` accepts both `feed:` (current) and legacy `home:`
+  tokens from 0.8.0 and delegates to `moreFeed`.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
