@@ -109,17 +109,18 @@ form. Add the line as work lands, so the notes are written from what was
 actually shipped instead of remembered later. The workflow copies the file
 into the draft as it stands, replacing `<commit>`, `<previous>` and `<tag>`.
 
-First line: one sentence a consumer would repeat, impact before mechanism.
-Every bullet starts with the module in backticks, then what changed for the
-consumer. Write it the way you would say it out loud: the surface that
-changed, not the class that changed. The commit and the diff hold the
-detail. New artifact in this release: include its JitPack coordinate
-snippet.
+Sections, in this order, only when non-empty: Highlights (two or three
+lines a developer would repeat: the thing worth upgrading for, not a
+second list of the changes below), Features, Fixes, Improvements, Docs,
+Internal. Every bullet starts with the module in backticks, then what
+changed for the consumer: the surface, not the class. The commit and the
+diff hold the detail. New artifact in this release: include its JitPack
+coordinate snippet.
 
-**Internal** is the exception and comes last: build changes, refactors, and
-dependency bumps that never reach a consumer get a line there too, so a
-release records the machinery it shipped with. Keep consumer-facing
-changes out of it. No em dashes or en dashes.
+**Internal** comes last: build changes, refactors, and dependency bumps
+that never reach a consumer get a line there too, so a release records the
+machinery it shipped with. Keep consumer-facing changes out of it. No em
+dashes or en dashes.
 
 `CHANGELOG.md` is the durable mirror. Promote its `[Unreleased]` section to
 the shipped version when the draft is published; the GitHub release page
