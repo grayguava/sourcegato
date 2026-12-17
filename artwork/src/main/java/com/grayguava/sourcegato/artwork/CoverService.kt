@@ -23,7 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
@@ -201,11 +201,15 @@ public class CoverService(
 
     /**
      * Every enabled provider's answer, as each comes in, for a picker UI.
-     * Each partial is paired with its stable source id.
+     * Providers run concurrently and emit in completion order (not config
+     * order); each partial is paired with its stable source id.
      */
-    public fun everySource(request: CoverRequest): Flow<Pair<String, Result<CoverAnswer>>> = flow {
-        for (provider in resolveCoverOrder(config(), bundled)) {
-            emit(provider.id to runCatching { provider.cover(request) })
+    public fun everySource(request: CoverRequest): Flow<Pair<String, Result<CoverAnswer>>> = channelFlow {
+        val providers = resolveCoverOrder(config(), bundled)
+        providers.forEach { provider ->
+            launch {
+                send(provider.id to runCatching { provider.cover(request) })
+            }
         }
     }
 

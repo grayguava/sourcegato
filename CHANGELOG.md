@@ -15,13 +15,23 @@ via JitPack; tags are never moved.
   `Unsupported`); `PlaylistPage.owned`/`privacy`. All additive.
 - `:youtube`: `YoutubeBrowse.feed`/`moreFeed` (shelf-shaped pages with the
   home fallback, `feed:` continuation tokens), `moreShelfItems` closing
-  the `shelf:` dead end, `charts(country)` convenience, and
-  `homePage()`/`home()` delegating to `feed("FEmusic_home")`.
+  the `shelf:` dead end, `charts(country)` convenience (not on the
+  interface; charts select country through the client's `charts` call),
+  and `homePage()`/`home()` delegating to `feed("FEmusic_home")`.
+- `:api`: `VideoSource.videoPair` (default `Unsupported`) and
+  `StreamInfo.heightPx`/`widthPx`/`fps` for video-carrying streams.
+- `:youtube`: muxed video ladder behind `VideoSource` (resolution/codec
+  ranked progressive formats, dedicated probe, NewPipe muxed fallback);
+  `StreamResolver.resolveVideoStream(videoId, maxHeightPx)`.
+- `:youtube`: `CookieStore` interface (durable session-cookie backing,
+  `None` default); `Innertube` loads/saves through it.
 
 ### Changed
 
 - `:youtube`: `moreHome` accepts both `feed:` (current) and legacy `home:`
   tokens from 0.8.0 and delegates to `moreFeed`.
+- `:artwork`: `CoverService.everySource` now emits in completion order
+  (providers run concurrently) instead of config order sequentially.
 
 ## [0.8.0] - 2026-12-17
 

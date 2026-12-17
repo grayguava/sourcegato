@@ -16,8 +16,8 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Features
 
-- `:api`: `BrowseProvider.feed(browseId, params)`, `moreFeed(continuation)`, `moreShelfItems(continuation)` (non-breaking `Unsupported` defaults); `PlaylistPage.owned`/`privacy`.
-- `:youtube`: `YoutubeBrowse.feed`/`moreFeed` with home fallback parsing, `charts(country)` convenience, `moreHome` accepting `feed:` and legacy `home:` tokens.
+- `:api`: `BrowseProvider.feed(browseId, params)`, `moreFeed(continuation)`, `moreShelfItems(continuation)` (non-breaking `Unsupported` defaults); `PlaylistPage.owned`/`privacy`; `VideoSource.videoPair` (default `Unsupported`); `StreamInfo.heightPx`/`widthPx`/`fps`.
+- `:youtube`: `YoutubeBrowse.feed`/`moreFeed` with home fallback parsing, `charts(country)` convenience, `moreHome` accepting `feed:` and legacy `home:` tokens; muxed video ladder (`videoStream` ranks progressive formats by resolution/codec, dedicated probe, NewPipe fallback); `StreamResolver.resolveVideoStream`; `CookieStore` durable backing.
 
 ### Fixes
 
@@ -26,6 +26,7 @@ Sections with nothing to say are deleted, not left empty.
 ### Improvements
 
 - `:youtube`: `home()`/`homePage()` delegate to `feed("FEmusic_home")`; one paging implementation instead of two.
+- `:artwork`: `everySource` emits in completion order (concurrent) instead of sequentially in config order.
 
 ### Docs
 

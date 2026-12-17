@@ -62,9 +62,29 @@ import java.util.Locale
  * Authenticated requests are signed with Google's SAPISIDHASH scheme derived
  * from the stored cookie; no long-lived token is ever minted or stored.
  */
+/**
+ * Durable session-cookie backing: what the host persists across restarts for
+ * [Innertube.cookie] (login WebView capture, account switching). The client
+ * itself keeps the live value in memory; this store is only the cross-restart
+ * half, loaded once at construction and written on every change.
+ */
+public interface CookieStore {
+    public fun load(): String?
+    public fun save(cookie: String?)
+
+    public companion object {
+        /** No persistence: the cookie lives for the process only. */
+        public val None: CookieStore = object : CookieStore {
+            override fun load(): String? = null
+            override fun save(cookie: String?) = Unit
+        }
+    }
+}
+
 public class Innertube(
     private val http: Http,
     private val logger: SourceLogger = SourceLogger.None,
+    private val cookieStore: CookieStore = CookieStore.None,
 ) {
     /** Region from the device's network country or system locale; never precise location. */
     @Volatile public var regionOverride: String? = null
@@ -111,7 +131,7 @@ public class Innertube(
     private val TAG = "Legato"
 
     /** Session cookie captured by the login WebView; null = browse as guest. */
-    public var cookie: String? = null
+    public var cookie: String? = cookieStore.load()
         set(value) {
             if (field != value) {
                 // Both belong to the session that just left. A scope kept across
@@ -125,6 +145,7 @@ public class Innertube(
                 // A `dataSyncId` from one login sent under another's cookie is
                 // answered with 401 on every request, so it goes with it.
                 channelOverride = null
+                cookieStore.save(value)
             }
             field = value
         }

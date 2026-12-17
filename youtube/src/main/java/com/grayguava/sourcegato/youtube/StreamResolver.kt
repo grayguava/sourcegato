@@ -808,7 +808,15 @@ public class StreamResolver(
      * be. Playback only ever needs the URL; a download needs the rest of it to
      * name the file and declare its type.
      */
-    public class Stream(public val url: String, public val kbps: Int, public val mimeType: String) {
+    public class Stream(
+        public val url: String,
+        public val kbps: Int,
+        public val mimeType: String,
+        public val heightPx: Int? = null,
+        public val widthPx: Int? = null,
+        public val fps: Int? = null,
+        public val codec: String? = null,
+    ) {
 
         /**
          * The container these bytes are actually in, which is not always what
@@ -997,6 +1005,84 @@ public class StreamResolver(
      *
      * @return the validated stream, or null to fall through to [newPipeStream].
      */
+    /**
+     * One client's player response, with the session recovery the audio walk
+     * relies on: one signed-in retry on an age gate, one fresh visitor id on
+     * a bot check. Shared by the audio and video walks so their refusal
+     * handling cannot drift apart. Throws [Innertube.UnplayableException]
+     * (or a transport failure) for the caller to stand the client down on.
+     */
+    private class WalkState {
+        var timestamp: Int? = null
+        var mintedFreshVisitor = false
+        val triedSignedIn = mutableSetOf<PlayerClient>()
+    }
+
+    private suspend fun playerResponseFor(
+        videoId: String,
+        client: PlayerClient,
+        state: WalkState,
+        responses: MutableMap<PlayerClient, JsonObject>,
+    ): JsonObject? {
+        // Only fetched once, and only if a client that needs it is
+        // reached — it costs a download of YouTube's player JavaScript.
+        // No timestamp, no ciphered client: skip it this walk.
+        if (client.needsSignatureTimestamp && state.timestamp == null) {
+            state.timestamp = timed("$videoId getSignatureTimestamp") {
+                signatureSolver.signatureTimestamp(videoId)
+            } ?: return null
+        }
+        val timestamp = state.timestamp
+        responses[client]?.let { return it }
+        val response = try {
+            timed("$videoId ${client.clientName} player()") { innertube.player(videoId, client, timestamp) }
+        } catch (e: Innertube.UnplayableException) {
+            when {
+                // The fix for the reported bug, and the only one that
+                // makes an age-restricted track actually play.
+                //
+                // The refusal here is "Sign in to confirm your age" (or,
+                // from the iOS and Android clients, "This video may be
+                // inappropriate for some users"), and it is a statement
+                // about the *request*, not the track: the same client
+                // asked again carrying the listener's session is
+                // answered OK. Worth doing on these clients in
+                // particular because they return plain `url` fields — so
+                // this route never touches YouTube's player JavaScript,
+                // which is the thing that is currently broken. Before
+                // this, the only path with a hope of an age-gated track
+                // was [authenticatedWebRemixStream], whose formats are
+                // ciphered without exception, so a track YouTube was
+                // perfectly willing to serve failed on the signature
+                // solve instead. See [onSignatureSolverBroken].
+                e.isAgeGate && innertube.cookie != null && !state.triedSignedIn.contains(client) -> {
+                    state.triedSignedIn.add(client)
+                    logger.d(
+                        TAG,
+                        "${client.clientName} wants an age check for $videoId; asking again signed in",
+                    )
+                    timed("$videoId ${client.clientName} player() signed in") {
+                        innertube.player(videoId, client, timestamp, authenticated = true)
+                    }
+                }
+                // A visitor id can be burned while the session around it
+                // is fine, and the only symptom is being called a bot.
+                // Worth one fresh id and one more try, once per resolve.
+                e.looksLikeBotCheck && !state.mintedFreshVisitor -> {
+                    state.mintedFreshVisitor = true
+                    logger.d(TAG, "bot check from ${client.clientName}; minting a fresh visitor id")
+                    timed("$videoId ensureVisitorData(refresh)") { innertube.ensureVisitorData(refresh = true) }
+                    timed("$videoId ${client.clientName} player() retry") {
+                        innertube.player(videoId, client, timestamp)
+                    }
+                }
+                else -> throw e
+            }
+        }
+        responses[client] = response
+        return response
+    }
+
     private suspend fun playerStream(
         videoId: String,
         select: (JsonObject) -> List<Audio>,
@@ -1006,72 +1092,13 @@ public class StreamResolver(
         // and the rest hand back URLs that only *look* like they work — see
         // [innertube.ensureVisitorData].
         timed("$videoId ensureVisitorData") { innertube.ensureVisitorData() }
-
-        var timestamp: Int? = null
-        var mintedFreshVisitor = false
-        // One signed-in retry per client per walk. Without the bound, a client
-        // that answers the age gate with the same age gate signed in would be
-        // asked twice for every walk, and there are seven of them.
-        val triedSignedIn = mutableSetOf<PlayerClient>()
+        val state = WalkState()
 
         for (client in clientOrder()) {
             if (isStoodDown(videoId, client)) continue
             val clientStart = SystemClock.elapsedRealtime()
             try {
-                // Only fetched once, and only if a client that needs it is
-                // reached — it costs a download of YouTube's player JavaScript.
-                if (client.needsSignatureTimestamp && timestamp == null) {
-                    timestamp = timed("$videoId getSignatureTimestamp") {
-                        signatureSolver.signatureTimestamp(videoId)
-                    } ?: continue
-                }
-
-                val response = responses[client] ?: try {
-                    timed("$videoId ${client.clientName} player()") { innertube.player(videoId, client, timestamp) }
-                } catch (e: Innertube.UnplayableException) {
-                    when {
-                        // The fix for the reported bug, and the only one that
-                        // makes an age-restricted track actually play.
-                        //
-                        // The refusal here is "Sign in to confirm your age" (or,
-                        // from the iOS and Android clients, "This video may be
-                        // inappropriate for some users"), and it is a statement
-                        // about the *request*, not the track: the same client
-                        // asked again carrying the listener's session is
-                        // answered OK. Worth doing on these clients in
-                        // particular because they return plain `url` fields — so
-                        // this route never touches YouTube's player JavaScript,
-                        // which is the thing that is currently broken. Before
-                        // this, the only path with a hope of an age-gated track
-                        // was [authenticatedWebRemixStream], whose formats are
-                        // ciphered without exception, so a track YouTube was
-                        // perfectly willing to serve failed on the signature
-                        // solve instead. See [onSignatureSolverBroken].
-                        e.isAgeGate && innertube.cookie != null && !triedSignedIn.contains(client) -> {
-                            triedSignedIn.add(client)
-                            logger.d(
-                                TAG,
-                                "${client.clientName} wants an age check for $videoId; asking again signed in",
-                            )
-                            timed("$videoId ${client.clientName} player() signed in") {
-                                innertube.player(videoId, client, timestamp, authenticated = true)
-                            }
-                        }
-                        // A visitor id can be burned while the session around it
-                        // is fine, and the only symptom is being called a bot.
-                        // Worth one fresh id and one more try, once per resolve.
-                        e.looksLikeBotCheck && !mintedFreshVisitor -> {
-                            mintedFreshVisitor = true
-                            logger.d(TAG, "bot check from ${client.clientName}; minting a fresh visitor id")
-                            timed("$videoId ensureVisitorData(refresh)") { innertube.ensureVisitorData(refresh = true) }
-                            timed("$videoId ${client.clientName} player() retry") {
-                                innertube.player(videoId, client, timestamp)
-                            }
-                        }
-                        else -> throw e
-                    }
-                }
-                responses[client] = response
+                val response = playerResponseFor(videoId, client, state, responses) ?: continue
 
                 // Answered, but with nothing this app can use. Logged because
                 // the two ways that happens are worth telling apart and the
@@ -1188,6 +1215,159 @@ public class StreamResolver(
     }
 
     /**
+     * The muxed video stream for [videoId]: one progressive file with picture
+     * and sound together, ranked by resolution/codec under [maxHeightPx]
+     * (<= 0 = no ceiling). Same walk discipline as audio — player clients in
+     * learned order, authenticated fallback, NewPipe muxed extraction last —
+     * but a dedicated ladder and probe, because an audio rung answering
+     * `audio/` says nothing about picture.
+     *
+     * @throws SourceException wrapping the matching [SourceError] on failure.
+     */
+    public suspend fun resolveVideoStream(videoId: String, maxHeightPx: Int = 0): Stream {
+        init
+        unplayableReason(videoId)?.let {
+            throw SourceException(SourceError.Unavailable(it))
+        }
+        val stream = try {
+            videoPlayerStream(videoId, maxHeightPx)
+                ?: videoAuthenticatedStream(videoId, maxHeightPx)
+                ?: newPipeVideoStream(videoId, maxHeightPx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PermanentlyUnplayableException) {
+            throw SourceException(SourceError.Unavailable(e.message ?: "unavailable"))
+        } catch (e: Innertube.UnplayableException) {
+            throw SourceException(
+                if (e.looksLikeBotCheck) SourceError.BotCheck else SourceError.Unavailable(e.message ?: "unavailable"),
+            )
+        } catch (e: HttpRequestTimeoutException) {
+            throw SourceException(SourceError.Offline)
+        } catch (e: IOException) {
+            throw SourceException(SourceError.Offline)
+        }
+        served[videoId] = stream
+        return stream
+    }
+
+    /** Height ceilings per quality tier, in pixels. */
+    public fun maxHeightFor(quality: com.grayguava.sourcegato.api.audio.StreamQuality): Int = when (quality) {
+        com.grayguava.sourcegato.api.audio.StreamQuality.LOW -> 360
+        com.grayguava.sourcegato.api.audio.StreamQuality.MEDIUM -> 540
+        com.grayguava.sourcegato.api.audio.StreamQuality.HIGH -> 1080
+        com.grayguava.sourcegato.api.audio.StreamQuality.LOSSLESS -> 0
+    }
+
+    private suspend fun videoPlayerStream(videoId: String, maxHeightPx: Int): Stream? {
+        timed("$videoId ensureVisitorData") { innertube.ensureVisitorData() }
+        val state = WalkState()
+        val responses = mutableMapOf<PlayerClient, JsonObject>()
+        for (client in clientOrder()) {
+            if (isStoodDown(videoId, client)) continue
+            val clientStart = SystemClock.elapsedRealtime()
+            try {
+                val response = playerResponseFor(videoId, client, state, responses) ?: continue
+                val candidates = formatRanking.rankVideo(response, maxHeightPx)
+                if (candidates.isEmpty()) {
+                    logger.d(TAG, "${client.clientName} offered no usable video format for $videoId")
+                    refused(videoId, client)
+                    continue
+                }
+                var format: Video? = null
+                var url: String? = null
+                timed("$videoId ${client.clientName} videoStreamUrl") {
+                    for (candidate in candidates) {
+                        val unlocked = signatureSolver.streamUrl(videoId, candidate)
+                            ?.let { signatureSolver.patchClientVersion(it, client.clientVersion) }
+                        if (unlocked != null) {
+                            format = candidate
+                            url = unlocked
+                            break
+                        }
+                    }
+                }
+                val picked = format
+                val playable = url
+                if (picked == null || playable == null) {
+                    logger.d(
+                        TAG,
+                        "${client.clientName} offered ${candidates.size} video format(s) for $videoId but none could be unlocked",
+                    )
+                    refused(videoId, client)
+                    continue
+                }
+                val verdict = timed("$videoId ${client.clientName} videoProbe") { probe(playable, expectVideo = true) }
+                logger.d(TAG, "TIMING $videoId ${client.clientName} video total: ${SystemClock.elapsedRealtime() - clientStart}ms")
+                when (verdict) {
+                    Probe.OK -> {
+                        logger.d(TAG, "resolved video $videoId via ${client.clientName} @ ${picked.height}p ${picked.codec} ${picked.kbps}kbps")
+                        served(client)
+                        preferred = client
+                        return Stream(playable, picked.kbps, picked.mimeType, picked.height, picked.width, picked.fps, picked.codec)
+                    }
+                    Probe.REFUSED -> {
+                        standDown(videoId, client)
+                        refused(videoId, client)
+                    }
+                    Probe.UNREACHABLE -> Unit
+                }
+                logger.w(
+                    TAG,
+                    "${client.clientName} minted an unusable video URL for $videoId: " +
+                        "$verdict for ${picked.mimeType} @ ${picked.kbps}kbps ${picked.height}p",
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is Innertube.UnplayableException) {
+                    if (e.looksLikeBotCheck) standDownEverywhere(client) else refused(videoId, client)
+                }
+                logger.w(TAG, "${client.clientName} video failed for $videoId: ${e.message}")
+            }
+        }
+        return null
+    }
+
+    private suspend fun videoAuthenticatedStream(videoId: String, maxHeightPx: Int): Stream? {
+        if (innertube.cookie == null) return null
+        if (signatureSolver.broken) return null
+        return try {
+            timed("$videoId WEB_REMIX ensureVisitorData") { innertube.ensureVisitorData() }
+            val timestamp = timed("$videoId WEB_REMIX getSignatureTimestamp") {
+                signatureSolver.signatureTimestamp(videoId)
+            }
+            val response = timed("$videoId WEB_REMIX player()") {
+                innertube.player(videoId, PlayerClient.WEB_REMIX, timestamp, authenticated = true)
+            }
+            val candidates = formatRanking.rankVideo(response, maxHeightPx)
+            if (candidates.isEmpty()) return null
+            var format: Video? = null
+            var url: String? = null
+            timed("$videoId WEB_REMIX videoStreamUrl") {
+                for (candidate in candidates) {
+                    val unlocked = signatureSolver.streamUrl(videoId, candidate)
+                        ?.let { signatureSolver.patchClientVersion(it, PlayerClient.WEB_REMIX.clientVersion) }
+                    if (unlocked != null) {
+                        format = candidate
+                        url = unlocked
+                        break
+                    }
+                }
+            }
+            val picked = format ?: return null
+            val playable = url ?: return null
+            if (timed("$videoId WEB_REMIX videoProbe") { probe(playable, expectVideo = true) } != Probe.OK) return null
+            logger.d(TAG, "resolved video $videoId via authenticated WEB_REMIX @ ${picked.height}p")
+            Stream(playable, picked.kbps, picked.mimeType, picked.height, picked.width, picked.fps, picked.codec)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.d(TAG, "authenticated WEB_REMIX video failed for $videoId: ${e.message}")
+            null
+        }
+    }
+
+    /**
      * [CLIENTS], led by whichever one last worked.
      *
      * Google's decisions apply to the whole app for as long as they last, not
@@ -1270,7 +1450,7 @@ public class StreamResolver(
      * [PlayerClient.forStreamUrl] — so this tests the request that matters
      * rather than a more favourable version of it.
      */
-    private fun probe(url: String): Probe {
+    private fun probe(url: String, expectVideo: Boolean = false): Probe {
         val builder = okhttp3.Request.Builder().url(url)
             .header("Range", "bytes=0-${PROBE_RANGE_BYTES - 1}")
         mediaHeadersFor(url).forEach { (name, value) ->
@@ -1282,8 +1462,8 @@ public class StreamResolver(
                     response.code in REFUSAL_CODES -> Probe.REFUSED
                     response.code !in 200..299 && response.code != 416 -> Probe.UNREACHABLE
                     // A refusal dressed as a success: an error page, or the
-                    // consent/captcha interstitial, rather than audio.
-                    response.header("Content-Type")?.startsWith("audio/") != true -> Probe.REFUSED
+                    // consent/captcha interstitial, rather than media.
+                    !mediaContentTypeOk(response.header("Content-Type"), expectVideo) -> Probe.REFUSED
                     // Headers can arrive long before a body that never does —
                     // exactly the shaping this whole path exists to sidestep.
                     // Insisting on the bytes is the point: a trickle that
@@ -1295,6 +1475,15 @@ public class StreamResolver(
         } catch (e: Exception) {
             logger.w(TAG, "probe failed: ${e.message}")
             Probe.UNREACHABLE
+        }
+    }
+
+    private fun mediaContentTypeOk(contentType: String?, expectVideo: Boolean): Boolean {
+        val type = contentType?.substringBefore(";")?.trim()?.lowercase(Locale.ROOT) ?: return false
+        return if (expectVideo) {
+            type.startsWith("video/") || type.startsWith("audio/")
+        } else {
+            type.startsWith("audio/")
         }
     }
 
@@ -1679,8 +1868,72 @@ public class StreamResolver(
             // currently failing it) spent solving something already solved.
             Stream(
                 url = stream.content,
-                kbps = stream.averageBitrate,
+                kbps = stream.bitrate,
                 mimeType = stream.mime,
+            )
+        }
+    }
+
+    /** Muxed NewPipe fallback for video: progressive `videoStreams` only, height-ranked. */
+    private suspend fun newPipeVideoStream(videoId: String, maxHeightPx: Int): Stream {
+        var failure: Exception? = null
+        repeat(EXTRACTION_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(EXTRACTION_RETRY_MS * attempt)
+            try {
+                return extractVideoStream(videoId, maxHeightPx)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LinkageError) {
+                throw IOException("Extractor cannot run on this device: $e", e)
+            } catch (e: Exception) {
+                permanentReason(e)?.let { reason ->
+                    logger.w(TAG, "video extraction will not succeed for $videoId: $reason")
+                    throw e
+                }
+                logger.w(
+                    TAG,
+                    "video extraction attempt ${attempt + 1} of $EXTRACTION_ATTEMPTS failed for $videoId: ${e.message}",
+                )
+                failure = e
+            }
+        }
+        throw failure ?: IllegalStateException("Track unavailable: no video streams")
+    }
+
+    private suspend fun extractVideoStream(videoId: String, maxHeightPx: Int): Stream = extractionGate.withLock {
+        withContext(Dispatchers.IO) {
+            val waited = SystemClock.elapsedRealtime()
+            val extractor = ServiceList.YouTube.getStreamExtractor(
+                "https://www.youtube.com/watch?v=$videoId",
+            )
+            extractor.fetchPage()
+            // Muxed only: video-only entries need a separate audio track.
+            val candidates = extractor.videoStreams
+                .filter {
+                    !it.content.isNullOrBlank() &&
+                        it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP &&
+                        !it.isVideoOnly
+                }
+            val ranked = candidates.sortedWith(
+                compareByDescending<org.schabi.newpipe.extractor.stream.VideoStream> { it.height }
+                    .thenByDescending { it.bitrate },
+            )
+            val within = if (maxHeightPx > 0) ranked.filter { it.height <= maxHeightPx } else ranked
+            val stream = (within.firstOrNull() ?: ranked.firstOrNull())
+                ?: error("Track unavailable: no video streams")
+            logger.d(
+                TAG,
+                "NewPipe picked video ${stream.format?.name} @ ${stream.height}p ${stream.bitrate}kbps " +
+                    "(extraction held the gate ${SystemClock.elapsedRealtime() - waited}ms)",
+            )
+            Stream(
+                url = stream.content,
+                kbps = stream.bitrate,
+                mimeType = stream.format?.mimeType.orEmpty(),
+                heightPx = stream.height.takeIf { it > 0 },
+                widthPx = stream.width.takeIf { it > 0 },
+                fps = stream.fps.takeIf { it > 0 },
+                codec = stream.codec,
             )
         }
     }

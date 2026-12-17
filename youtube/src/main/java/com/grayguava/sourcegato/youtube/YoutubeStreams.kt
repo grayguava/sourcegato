@@ -16,6 +16,14 @@ public fun StreamQuality.maxKbps(): Int = when (this) {
     StreamQuality.LOSSLESS -> Int.MAX_VALUE
 }
 
+/** Height ceilings per [StreamQuality], in pixels (0 = no ceiling). */
+public fun StreamQuality.maxHeightPx(): Int = when (this) {
+    StreamQuality.LOW -> 360
+    StreamQuality.MEDIUM -> 540
+    StreamQuality.HIGH -> 1080
+    StreamQuality.LOSSLESS -> 0
+}
+
 /**
  * The `api/audio` + `api/video` surfaces for YouTube, over one
  * [StreamResolver] instance. The resolver walks its player clients, then
@@ -41,11 +49,26 @@ public class YoutubeStreams(
 
     override suspend fun videoStream(track: Track, quality: StreamQuality): StreamInfo {
         requireOwned(track)
-        // The resolver's walk is audio-first (its probe and ranking are tuned
-        // for audio formats); YouTube Music video rows resolve through the
-        // same player walk. A dedicated video ladder is a later refinement.
-        val ceiling = minOf(quality.maxKbps(), qualityCeiling())
-        return resolve(track.nativeId, ceiling).toInfo(track.nativeId)
+        // Muxed progressive ladder (resolution/codec ranked, probed like
+        // audio), not the audio walk: a video row must carry picture.
+        val maxHeight = minOf(quality.maxHeightPx(), resolver.maxHeightFor(qualityCeilingQuality()))
+        return resolver.resolveVideoStream(track.nativeId, maxHeight).toInfo(track.nativeId)
+    }
+
+    override suspend fun videoPair(track: Track, quality: StreamQuality): com.grayguava.sourcegato.api.video.VideoPair {
+        requireOwned(track)
+        // Adaptive pair: best muxed video we can mint, plus the audio walk's
+        // own stream. Each side is independently probed by the resolver.
+        val video = videoStream(track, quality)
+        val audio = stream(track, quality)
+        return com.grayguava.sourcegato.api.video.VideoPair(video = video, audio = audio)
+    }
+
+    private fun qualityCeilingQuality(): StreamQuality = when {
+        qualityCeiling() <= 64 -> StreamQuality.LOW
+        qualityCeiling() <= 128 -> StreamQuality.MEDIUM
+        qualityCeiling() >= Int.MAX_VALUE -> StreamQuality.LOSSLESS
+        else -> StreamQuality.HIGH
     }
 
     /**
@@ -81,10 +104,13 @@ public class YoutubeStreams(
         headers = resolver.mediaHeadersFor(url),
         expiresAtMs = resolver.urlExpiresAtMs(url),
         mimeType = mimeType,
-        codec = codecOf(mimeType),
+        codec = codec ?: codecOf(mimeType),
         bitrateKbps = kbps.takeIf { it > 0 },
         contentLength = resolver.urlContentLength(url),
         loudnessDb = nativeId?.let { resolver.loudnessDbFor(it) },
+        heightPx = heightPx,
+        widthPx = widthPx,
+        fps = fps,
     )
 
     private fun codecOf(mimeType: String): String? = when {

@@ -9,6 +9,7 @@ import com.grayguava.sourcegato.api.artwork.CoverProvider
 import com.grayguava.sourcegato.api.artwork.CoverRequest
 import com.grayguava.sourcegato.api.artwork.SourceToggle
 import com.grayguava.sourcegato.net.Http
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -146,6 +147,36 @@ class CoverServiceTest {
         assertEquals("https://dz/cover.jpg", result?.url)
         assertEquals(ArtworkSources.DEEZER, result?.sourceId)
         assertEquals(1, deezer.asked)
+    }
+
+    @Test
+    fun everySourceEmitsInCompletionOrder() = runBlocking {
+        val slow = object : CoverProvider {
+            override val id = "slow"
+            override suspend fun cover(request: CoverRequest): CoverAnswer {
+                kotlinx.coroutines.delay(120)
+                return CoverAnswer.None(id)
+            }
+        }
+        val fast = object : CoverProvider {
+            override val id = "fast"
+            override suspend fun cover(request: CoverRequest): CoverAnswer =
+                CoverAnswer.Found(id, "https://fast/cover.jpg")
+        }
+        val service = CoverService(
+            configValue = ArtworkConfig(
+                sources = listOf(SourceToggle("slow"), SourceToggle("fast")),
+                customProviders = listOf(slow, fast),
+            ),
+            http = http,
+        )
+        val began = System.nanoTime()
+        val seen = service.everySource(request()).toList()
+        val totalMs = (System.nanoTime() - began) / 1_000_000
+        assertEquals(listOf("fast"), seen.filter { it.second.isSuccess }.map { it.first }.take(1))
+        assertTrue("slow-first order would take >=120ms before first emit; total was ${totalMs}ms", totalMs >= 120)
+        assertEquals(1, seen.count { it.first == "fast" })
+        assertEquals(1, seen.count { it.first == "slow" })
     }
 
     @Test

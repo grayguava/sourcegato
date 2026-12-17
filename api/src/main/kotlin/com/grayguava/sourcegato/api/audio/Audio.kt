@@ -23,6 +23,12 @@ public data class StreamInfo(
     public val bitrateKbps: Int? = null,
     public val contentLength: Long? = null,
     public val loudnessDb: Double? = null,
+    /** Picture height in pixels for video-carrying streams; null for audio-only. */
+    public val heightPx: Int? = null,
+    /** Picture width in pixels for video-carrying streams; null when unstated. */
+    public val widthPx: Int? = null,
+    /** Frames per second for video-carrying streams; null when unstated. */
+    public val fps: Int? = null,
 )
 
 /** A reference to one track on one platform, resolved by its owner. */

@@ -7,27 +7,21 @@ Platform surfaces in `api`: `Track`, `api/browse` (search/browse/pages),
 
 ## Wiring `:youtube`
 
-One shared `Http` instance feeds everything. The optional InnerTubeX
-engine needs its own prefs/PoToken/player-dir assembly; without it the
-resolver still works (player-client walk, then NewPipe), it just loses the
-InnerTubeX alternation and PoToken path:
+One shared `Http` instance feeds everything. `StreamResolver.create`
+wires the InnerTubeX engine and BotGuard PoToken path internally when a
+`Context` is given; without one the resolver still works (player-client
+walk, then NewPipe), it just loses the InnerTubeX alternation and PoToken
+path. Cookie persistence is yours: pass a `CookieStore` (or keep poking
+`innertube.cookie` directly):
 
 ```kotlin
 val http = Http(sharedOkHttpClient)
-val innertube = Innertube(http, logger)
-
-// Optional: InnerTubeX engine + BotGuard PoTokens.
-val innerTubeX = InnerTubeXResolver(
-    http = http,
-    innertube = innertube,
-    logger = logger,
-    prefs = context.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE),
-    poTokens = PoTokenGenerator(context, logger, sharedOkHttpClient),
-    playerDir = File(context.filesDir, "innertubex_players").apply { mkdirs() },
-).apply { init() }
+val innertube = Innertube(http, logger, cookieStore = myCookieStore)
 
 val browse = YoutubeBrowse(innertube)
-val streams = YoutubeStreams(StreamResolver(http, innertube, innerTubeX, logger))
+// With a Context: InnerTubeX + PoToken wired internally.
+// Without: player walk + NewPipe only.
+val streams = YoutubeStreams(StreamResolver.create(http, innertube, context, logger))
 val captions = YoutubeCaptions(innertube, http)
 ```
 

@@ -35,6 +35,38 @@ public class Audio(
 }
 
 /**
+ * One muxed (audio+video in one file) entry of a player response: what a
+ * plain progressive player can consume without demuxing. [height] is the
+ * ranking key; codec preference breaks ties (av01 > vp9 > avc1 for quality
+ * per bit, roughly).
+ */
+public class Video(
+    public val url: String?,
+    public val signatureCipher: String?,
+    public val kbps: Int,
+    public val mimeType: String,
+    public val height: Int,
+    public val width: Int?,
+    public val fps: Int?,
+    public val codec: String?,
+) {
+    public val isMp4: Boolean get() = "mp4" in mimeType.lowercase(Locale.ROOT)
+    public val isWebm: Boolean get() = "webm" in mimeType.lowercase(Locale.ROOT)
+
+    /** Codec preference at equal height, higher is better. */
+    public val codecRank: Int get() = when {
+        codec?.contains("av01") == true -> 3
+        codec?.contains("vp9") == true -> 2
+        codec?.contains("avc1") == true -> 1
+        else -> 0
+    }
+
+    /** Resolution first, then codec, then bitrate, unciphered ahead on ties. */
+    public val qualityScore: Double
+        get() = height * 10_000.0 + codecRank * 1_000.0 + kbps.coerceAtMost(9_999)
+}
+
+/**
  * Durable loudness backing for [FormatRanking]: what the host persists across
  * process restarts (YouTube's per-video loudness, learned from player
  * responses). The resolver keeps an in-memory copy regardless; this is the
@@ -168,6 +200,71 @@ public class FormatRanking(
     /** AAC-in-MP4 is required when a download is exported through MediaStore.Audio. */
     public fun pickAac(response: JsonObject, maxKbps: Int): List<Audio> =
         rankByQuality(audioFormats(response).filter { it.isAac }, maxKbps)
+
+    private fun muxedFormats(response: JsonObject): List<Video> {
+        rememberLoudness(response)
+        return muxedFormatList(response)
+    }
+
+    private fun muxedFormatList(response: JsonObject): List<Video> =
+        response["streamingData"]?.jsonObject
+            ?.get("formats")?.jsonArray
+            ?.map { it.jsonObject }
+            ?.filter { it.str("mimeType")?.startsWith("video/") == true }
+            ?.map { row ->
+                val mime = row.str("mimeType").orEmpty()
+                Video(
+                    url = row.str("url"),
+                    signatureCipher = row.str("signatureCipher") ?: row.str("cipher"),
+                    kbps = ((row.str("bitrate")?.toLongOrNull() ?: 0L) / 1000).toInt(),
+                    mimeType = mime,
+                    height = row["height"]?.jsonPrimitive?.let { runCatching { it.content.toInt() }.getOrNull() } ?: 0,
+                    width = row["width"]?.jsonPrimitive?.let { runCatching { it.content.toInt() }.getOrNull() },
+                    fps = row["fps"]?.jsonPrimitive?.let { runCatching { it.content.toInt() }.getOrNull() },
+                    codec = row["mimeType"]?.let { mimeCodecOf(it) },
+                )
+            }
+            ?.filter { it.url != null || it.signatureCipher != null }
+            .orEmpty()
+
+    private fun mimeCodecOf(mimeTypeElement: kotlinx.serialization.json.JsonElement?): String? {
+        val mime = (mimeTypeElement as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return null
+        val match = Regex("""codecs="([^"]+)"""").find(mime) ?: return null
+        return match.groupValues[1].substringBefore(",").trim().takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Muxed formats worth trying for video playback, best first: highest
+     * resolution at or under [maxHeightPx] first (then codec, then bitrate),
+     * anything above the ceiling ascending after it — a rung over budget
+     * still beats no picture. [maxHeightPx] <= 0 means no ceiling.
+     * Unciphered formats lead ties; with the solver broken they lead outright.
+     */
+    public fun rankVideo(response: JsonObject, maxHeightPx: Int): List<Video> {
+        val candidates = muxedFormats(response)
+        val order = compareByDescending<Video> { it.url != null }
+        val ranked = if (maxHeightPx <= 0) {
+            candidates.sortedWith(
+                compareByDescending<Video> { it.height }
+                    .thenByDescending { it.codecRank }
+                    .thenByDescending { it.kbps }
+                    .then(order),
+            )
+        } else {
+            val (withinBudget, overBudget) = candidates.partition { it.height <= maxHeightPx }
+            withinBudget.sortedWith(
+                compareByDescending<Video> { it.height }
+                    .thenByDescending { it.codecRank }
+                    .thenByDescending { it.kbps }
+                    .then(order),
+            ) + overBudget.sortedWith(
+                compareBy<Video> { it.height }
+                    .thenByDescending { it.codecRank }
+                    .then(order),
+            )
+        }
+        return if (signatureSolverBroken()) ranked.sortedWith(order) else ranked
+    }
 
     private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.content
 }

@@ -19,6 +19,10 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerMana
 public class SignatureSolver(private val logger: SourceLogger = SourceLogger.None) {
     private val tag = "Innertube"
 
+    /** The playable URL behind a muxed video format; same unlocking as audio. */
+    public suspend fun streamUrl(videoId: String, format: Video): String? =
+        streamUrl(videoId, Audio(format.url, format.signatureCipher, format.kbps, format.mimeType))
+
     /** The playable URL behind a format, or null if it can't be unlocked. */
     public suspend fun streamUrl(videoId: String, format: Audio): String? {
         val direct = format.url
