@@ -220,3 +220,21 @@ public data class UserPlaylist(
     /** The same playlist addressed as a page (`"VL<playlistId>"` on YouTube). */
     public val browseId: String get() = "VL$playlistId"
 }
+
+/**
+ * The account's per-track state, read off the track's own row menu: its
+ * thumbs rating and the feedback tokens that toggle library membership.
+ * Membership is only ever expressed as opaque per-direction tokens minted
+ * per row, so both arrive together from one lookup.
+ */
+public data class TrackMenu(
+    public val sourceId: String,
+    /**
+     * The rating stated on this row, or null when the row states none —
+     * which is common, and is *not* the same as [LikeStatus.INDIFFERENT].
+     */
+    public val likeStatus: LikeStatus?,
+    public val inLibrary: Boolean,
+    public val addToLibraryToken: String?,
+    public val removeFromLibraryToken: String?,
+)

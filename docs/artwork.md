@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.7.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.8.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.

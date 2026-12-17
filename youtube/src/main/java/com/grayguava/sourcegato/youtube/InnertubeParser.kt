@@ -17,6 +17,7 @@ import com.grayguava.sourcegato.api.browse.PlaylistPrivacy
 import com.grayguava.sourcegato.api.browse.SearchResult
 import com.grayguava.sourcegato.api.browse.ShelfItem
 import com.grayguava.sourcegato.api.browse.SubscriptionState
+import com.grayguava.sourcegato.api.browse.TrackMenu
 import com.grayguava.sourcegato.api.browse.UserPlaylist
 import java.util.Locale
 import kotlinx.serialization.json.JsonArray
@@ -1158,17 +1159,7 @@ public object InnertubeParser {
      * first `likeButtonRenderer` in the response would answer for whichever
      * track happened to be rendered first.
      */
-    public data class TrackMenu(
-        public val sourceId: String,
-        /**
-         * The rating YouTube states on this row, or null when the row states
-         * none — which is common, and is *not* the same as INDIFFERENT.
-         */
-        public val likeStatus: LikeStatus?,
-        public val inLibrary: Boolean,
-        public val addToLibraryToken: String?,
-        public val removeFromLibraryToken: String?,
-    )
+    // TrackMenu lives in api/browse; parseSongMenu below returns it.
 
     public fun parseSongMenu(root: JsonElement, nativeId: String): TrackMenu? {
         val row = collectRenderers(root, "playlistPanelVideoRenderer")

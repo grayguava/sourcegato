@@ -3,7 +3,9 @@ package com.grayguava.sourcegato.net
 import java.io.IOException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -32,13 +34,19 @@ import okhttp3.Response
  * [maxAttempts] bounds plain-GET retries for transient statuses (429/503):
  * the retry goes through the spacing turn again and waits the server's
  * `Retry-After` (capped at [MAX_RETRY_AFTER_MS]) when it sends one. Default
- * 1 (no retry) preserves the historical one-shot behavior; services that
- * want absorption opt in.
+ * 2 (one retry); these are idempotent GETs, so the absorption is safe by
+ * default. Set 1 for the historical one-shot behavior.
+ *
+ * Concurrent identical GETs (same url + headers + limit) coalesce onto one
+ * fetch: the second caller awaits the first's result instead of issuing a
+ * duplicate knock. This only collapses work within one shared [Http]
+ * instance — which is the documented sharing pattern for multi-surface
+ * consumers.
  */
 public class Http(
     public val client: OkHttpClient,
     private val spacingMs: Map<String, Long> = DEFAULT_SPACING_MS,
-    private val maxAttempts: Int = 1,
+    private val maxAttempts: Int = 2,
 ) {
 
     private class HostClock {
@@ -48,6 +56,9 @@ public class Http(
 
     private val clocks = HashMap<String, HostClock>()
 
+    /** In-flight fetches by coalescing key; completed entries are removed at once. */
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<String>>()
+
     /**
      * A GET whose answer is read as text, bounded so an endless or enormous
      * body cannot use up memory. Throws [IOException] when the request fails
@@ -56,10 +67,32 @@ public class Http(
      * The body is read to its end, however short it is: asking the reader for
      * exactly `limit` bytes throws when the answer is smaller than that.
      *
+     * Concurrent identical GETs (same url + headers + limit) coalesce onto
+     * one fetch; the second caller awaits the first's result, failure
+     * included. This is in-flight only: a later identical GET re-fetches.
+     *
      * Suspends: the call happens off the caller's thread, so it can be asked
      * for from the main one.
      */
     public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String {
+        val key = url + "\n" + headers.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}\t${it.value}" } + "\n$limit"
+        inFlight[key]?.let { return it.await() }
+        val mine = CompletableDeferred<String>()
+        val existing = inFlight.putIfAbsent(key, mine)
+        if (existing != null) return existing.await()
+        try {
+            val body = fetchWithRetry(url, headers, limit)
+            mine.complete(body)
+            return body
+        } catch (e: Throwable) {
+            mine.completeExceptionally(e)
+            throw e
+        } finally {
+            inFlight.remove(key, mine)
+        }
+    }
+
+    private suspend fun fetchWithRetry(url: String, headers: Map<String, String>, limit: Long): String {
         val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
         var attempt = 0
         while (true) {

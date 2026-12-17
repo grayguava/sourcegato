@@ -65,6 +65,29 @@ public class YoutubeBrowse(
     override suspend fun home(): List<HomeShelf> =
         InnertubeParser.parseHome(runInnertube { innertube.browse("FEmusic_home") })
 
+    override suspend fun homePage(): BrowsePage<HomeShelf> {
+        val response = runInnertube { innertube.browse("FEmusic_home") }
+        val shelves = InnertubeParser.parseHome(response)
+        val next = InnertubeParser.sectionListContinuation(response)
+        return BrowsePage(
+            sourceId = YOUTUBE_SOURCE_ID,
+            items = shelves,
+            continuation = next?.let { "home:$it" },
+        )
+    }
+
+    override suspend fun shelfItems(browseId: String, params: String?): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
+        val response = runInnertube { innertube.browse(browseId, params) }
+        val page = InnertubeParser.parseShelfItemsPage(response)
+        return BrowsePage(page.sourceId, page.items, page.continuation?.let { "shelf:$it" })
+    }
+
+    override suspend fun trackMenu(track: Track): com.grayguava.sourcegato.api.browse.TrackMenu? {
+        requireOwned(track)
+        val next = runInnertube { innertube.next(track.nativeId) }
+        return InnertubeParser.parseSongMenu(next, track.nativeId)
+    }
+
     override suspend fun moreHome(continuation: String): BrowsePage<com.grayguava.sourcegato.api.browse.ShelfItem> {
         val token = requireKind(continuation, "home")
         val response = runInnertube { innertube.browseContinuation(token) }
@@ -97,6 +120,8 @@ public class YoutubeBrowse(
         return page.copy(
             playlistId = page.playlistId ?: browseId.removePrefix("VL"),
             title = page.title ?: header?.title,
+            subtitle = page.subtitle ?: header?.subtitle,
+            thumbnailUrl = page.thumbnailUrl ?: header?.thumbnailUrl,
             continuation = page.continuation?.let { "playlist:$it" },
             libraryState = InnertubeParser.parseLibraryState(response) ?: page.libraryState,
         )

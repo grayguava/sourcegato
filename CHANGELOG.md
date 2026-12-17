@@ -5,6 +5,30 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+
+- `:api`: `BrowseProvider.homePage()` (default derives from `home()`),
+  `shelfItems(browseId, params)` and `trackMenu(track)` (defaults:
+  `Unsupported` / null, so existing providers compile unchanged);
+  `PlaylistPage.subtitle`/`thumbnailUrl`; `TrackMenu` type. All additive.
+- `:youtube`: `StreamResolver.resolveStream(videoId)` returning the walk's
+  `Stream` directly; `StreamResolver.create(http, innertube, context, ...)`
+  factory wiring InnerTubeX + PoToken internally; `urlExpiresAtMs` /
+  `urlContentLength` URL readers.
+- `:net`: in-flight GET coalescing (identical url + headers + limit share
+  one fetch; failures propagate to all waiters).
+
+### Changed
+
+- `:youtube`: `YoutubeStreams` fully populates `StreamInfo` (headers via
+  `mediaHeadersFor`, expiry, `clen`, loudnessDb, codec) instead of
+  url/mime/bitrate only; resolver public surface now throws only
+  `SourceException` (mapping moved in from the facade).
+- `:net`: retry default flips 1 -> 2 attempts (one retry on 429/503 through
+  the spacing turn, honoring `Retry-After`).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

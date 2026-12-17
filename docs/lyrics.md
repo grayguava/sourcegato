@@ -1,6 +1,6 @@
 # Lyrics guide
 
-Everything shipped in `:lyrics` 0.7.0. Package roots:
+Everything shipped in `:lyrics` 0.8.0. Package roots:
 `com.grayguava.sourcegato.api.lyrics` (contracts/models) and
 `com.grayguava.sourcegato.lyrics` (service + helpers).
 
@@ -14,7 +14,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.7.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.8.0")
 ```
 
 `:api` and `:net` come in transitively; publish nothing else by hand.
@@ -239,7 +239,7 @@ interface CaptionProvider {
 
 Wire an implementation into the `LyricsService` constructor to enable the
 `youtube_captions` source (still gated by `isYouTubeId`). No implementation
-is bundled in 0.7.0; `:youtube` supplies `YoutubeCaptions`.
+is bundled in 0.8.0; `:youtube` supplies `YoutubeCaptions`.
 
 ## Shared HTTP (`:net`)
 

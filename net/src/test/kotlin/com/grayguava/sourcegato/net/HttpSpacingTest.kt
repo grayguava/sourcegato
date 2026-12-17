@@ -39,8 +39,12 @@ class HttpSpacingTest {
     fun catalogueHostStartsAreSpaced() = runBlocking {
         val recorder = Recorder()
         val http = httpWith(recorder)
-        val url = "https://musicbrainz.org/ws/2/recording/?x=1"
-        val answers = (1..2).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
+        // Distinct URLs: identical concurrent GETs coalesce onto one fetch,
+        // which would mask the spacing this test proves.
+        val answers = listOf(
+            "https://musicbrainz.org/ws/2/recording/?x=1",
+            "https://musicbrainz.org/ws/2/recording/?x=2",
+        ).map { async(Dispatchers.Default) { http.text(it) } }.awaitAll()
         assertTrue(answers.all { it == "ok" })
         val times = recorder.starts.filter { it.first == "musicbrainz.org" }.map { it.second }.sorted()
         assertTrue("expected 2 starts, got $times", times.size == 2)
@@ -102,11 +106,35 @@ class HttpSpacingTest {
     fun otherHostsAreNotSpaced() = runBlocking {
         val recorder = Recorder()
         val http = httpWith(recorder)
-        val url = "https://example.com/data"
         val began = System.nanoTime()
-        (1..2).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
+        // Distinct URLs: identical concurrent GETs coalesce (see below).
+        listOf("https://example.com/a", "https://example.com/b")
+            .map { async(Dispatchers.Default) { http.text(it) } }.awaitAll()
         val totalMs = (System.nanoTime() - began) / 1_000_000
         assertTrue("expected 2 starts, got ${recorder.starts}", recorder.starts.size == 2)
         assertTrue("two unspaced calls took ${totalMs}ms, want < 1100ms", totalMs < 1_100)
+    }
+
+    @Test
+    fun identicalConcurrentGetsCoalesce() = runBlocking {
+        var calls = 0
+        val slow = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                calls++
+                Thread.sleep(150)
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("ok".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(slow).build())
+        val url = "https://example.com/same"
+        val answers = (1..3).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
+        assertTrue("answers $answers after $calls calls, want 3x ok after 1", answers.all { it == "ok" } && calls == 1)
     }
 }

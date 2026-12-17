@@ -40,6 +40,14 @@ public interface BrowseProvider {
     /** The home feed: shelves of tracks and cards. */
     public suspend fun home(): List<HomeShelf>
 
+    /**
+     * The home feed as a page: first shelves plus the opaque token for the
+     * next page. Default derives from [home] with no continuation (single
+     * page), so existing providers keep compiling unchanged.
+     */
+    public suspend fun homePage(): BrowsePage<HomeShelf> =
+        BrowsePage(id, home())
+
     /** Next page of a home shelf for [continuation] from [home]/[moreHome]. */
     public suspend fun moreHome(continuation: String): BrowsePage<ShelfItem>
 
@@ -48,6 +56,24 @@ public interface BrowseProvider {
 
     /** The landing page for artist [browseId]. */
     public suspend fun artistPage(browseId: String): ArtistPage
+
+    /**
+     * The cards behind an artist row's "Show all" (albums, singles, related
+     * artists): one page for [browseId] with optional platform [params].
+     * Default throws Unsupported: not every platform has a shelf-items page.
+     */
+    public suspend fun shelfItems(
+        browseId: String,
+        params: String? = null,
+    ): BrowsePage<ShelfItem> = throw com.grayguava.sourcegato.api.SourceException(
+        com.grayguava.sourcegato.api.SourceError.Unsupported("shelfItems:$id"),
+    )
+
+    /**
+     * The account's per-track state for [track] (like rating + library
+     * feedback tokens), or null when the platform does not state it.
+     */
+    public suspend fun trackMenu(track: Track): TrackMenu? = null
 
     /**
      * A playlist page: its tracks, suggested tracks for when it runs out,
@@ -113,6 +139,10 @@ public data class PlaylistPage(
     public val sourceId: String,
     public val playlistId: String?,
     public val title: String?,
+    /** Header subtitle: "Album • Artist • 2024" or a playlist blurb. */
+    public val subtitle: String? = null,
+    /** Header cover, or null when the page states none. */
+    public val thumbnailUrl: String? = null,
     public val songs: List<Track>,
     /** Tracks the platform suggests when this playlist runs out. */
     public val suggested: List<Track>,

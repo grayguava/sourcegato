@@ -1,8 +1,11 @@
 package com.grayguava.sourcegato.youtube
 
 import android.os.SystemClock
+import com.grayguava.sourcegato.api.SourceError
+import com.grayguava.sourcegato.api.SourceException
 import com.grayguava.sourcegato.api.SourceLogger
 import com.grayguava.sourcegato.net.Http
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -322,26 +325,56 @@ public class StreamResolver(
      * starting a track, and ExoPlayer asks again for every re-open: each seek
      * outside the buffer, and each range the cache fills in.
      */
-    public suspend fun resolve(videoId: String): String {
+    public suspend fun resolve(videoId: String): String = resolveStream(videoId).url
+
+    /**
+     * The resolved [Stream]: URL plus the bitrate/mime the walk actually
+     * minted, without recovering them from session state afterwards.
+     *
+     * Falls back to the recent-URL cache on a hit (URL only, details from
+     * [served] when still remembered).
+     *
+     * @throws SourceException wrapping the matching [SourceError] on failure.
+     */
+    public suspend fun resolveStream(videoId: String): Stream {
         init
 
         recent[videoId]
             ?.takeIf { SystemClock.elapsedRealtime() - it.at < URL_TTL_MS }
-            ?.let { return it.url }
+            ?.let { cached ->
+                served[videoId]?.let { return it }
+                return Stream(cached.url, 0, "")
+            }
 
         // A verdict, not a failure: asking again cannot change the answer, so
         // every caller after the first is told so without a request being sent.
         // See [rememberUnplayable] for why this is the fix for "stuck loading".
-        unplayableReason(videoId)?.let { throw PermanentlyUnplayableException(it) }
+        unplayableReason(videoId)?.let {
+            throw SourceException(SourceError.Unavailable(it))
+        }
 
-        val stream = coalescedResolve(videoId)
+        val stream = try {
+            coalescedResolve(videoId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PermanentlyUnplayableException) {
+            throw SourceException(SourceError.Unavailable(e.message ?: "unavailable"))
+        } catch (e: Innertube.UnplayableException) {
+            throw SourceException(
+                if (e.looksLikeBotCheck) SourceError.BotCheck else SourceError.Unavailable(e.message ?: "unavailable"),
+            )
+        } catch (e: HttpRequestTimeoutException) {
+            throw SourceException(SourceError.Offline)
+        } catch (e: IOException) {
+            throw SourceException(SourceError.Offline)
+        }
 
         // The container carries no bitrate field, so this is the only place the
         // real figure is ever known.
         onStreamPicked?.invoke(videoId, stream.kbps)
         remember(videoId, stream.url)
         served[videoId] = stream
-        return stream.url
+        return stream
     }
 
     // ---- Quality upgrade ------------------------------------------------------
@@ -868,7 +901,21 @@ public class StreamResolver(
         maxKbps: Int,
         requireM4a: Boolean = false,
     ): Stream {
-        val stream = downloadStream(videoId, maxKbps, requireM4a)
+        val stream = try {
+            downloadStream(videoId, maxKbps, requireM4a)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PermanentlyUnplayableException) {
+            throw SourceException(SourceError.Unavailable(e.message ?: "unavailable"))
+        } catch (e: Innertube.UnplayableException) {
+            throw SourceException(
+                if (e.looksLikeBotCheck) SourceError.BotCheck else SourceError.Unavailable(e.message ?: "unavailable"),
+            )
+        } catch (e: HttpRequestTimeoutException) {
+            throw SourceException(SourceError.Offline)
+        } catch (e: IOException) {
+            throw SourceException(SourceError.Offline)
+        }
         val allowed = if (requireM4a) setOf("m4a") else setOf("m4a", "webm")
         check(stream.downloadExtension in allowed) {
             "Can't save ${stream.mimeType} — try again"
@@ -1678,7 +1725,15 @@ public class StreamResolver(
      * is memoised, so asking costs nothing beyond the first time.
      */
     public suspend fun contentLength(videoId: String): Long? =
-        resolve(videoId).toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
+        resolveStream(videoId).url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
+
+    /** Expiry (epoch ms) from a minted URL's `expire` parameter, when it states one. */
+    public fun urlExpiresAtMs(url: String): Long? =
+        url.toHttpUrlOrNull()?.queryParameter("expire")?.toLongOrNull()?.let { it * 1_000 }
+
+    /** Total bytes a minted URL states (`clen`), without resolving. */
+    public fun urlContentLength(url: String): Long? =
+        url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
 
     private class Resolved(val url: String, val at: Long)
 
@@ -1721,5 +1776,60 @@ public class StreamResolver(
             if (recent.size >= MAX_REMEMBERED) recent.clear()
         }
         recent[videoId] = Resolved(url, SystemClock.elapsedRealtime())
+    }
+
+    public companion object {
+        /**
+         * A fully wired resolver: InnerTubeX (+ PoToken WebView) assembled from
+         * [context] when one is given, omitted when this is a JVM/desktop host
+         * without a WebView.
+         *
+         * This is the assembly the guide shows by hand; the factory makes the
+         * InnerTubeX/PoToken path impossible to silently lose. The caller still
+         * owns the [Innertube] instance (cookie, region, channel selection) and
+         * the call to `init()` is made here.
+         */
+        public fun create(
+            http: Http,
+            innertube: Innertube,
+            context: android.content.Context? = null,
+            logger: SourceLogger = SourceLogger.None,
+            debugEnabled: Boolean = false,
+            audioQualityCeiling: () -> Int = { 0 },
+            onStreamPicked: ((String, Int) -> Unit)? = null,
+            onEngine: ((String) -> Unit)? = null,
+            upgraded: UpgradedTracks = UpgradedTracks(),
+            loudnessStore: LoudnessStore = LoudnessStore.None,
+            signatureSolver: SignatureSolver = SignatureSolver(logger),
+        ): StreamResolver {
+            val innerTubeX = context?.let { ctx ->
+                val app = ctx.applicationContext
+                InnerTubeXResolver(
+                    http = http,
+                    innertube = innertube,
+                    logger = logger,
+                    debugEnabled = debugEnabled,
+                    prefs = app.getSharedPreferences("innertubex_player_config", android.content.Context.MODE_PRIVATE),
+                    poTokens = com.grayguava.sourcegato.youtube.potoken.PoTokenGenerator(
+                        app, logger, http.client, debugEnabled,
+                    ),
+                    playerDir = java.io.File(app.filesDir, "innertubex_players").apply { mkdirs() },
+                ).apply { init() }
+            }
+            return StreamResolver(
+                http = http,
+                innertube = innertube,
+                innerTubeX = innerTubeX,
+                logger = logger,
+                debugEnabled = debugEnabled,
+                audioQualityCeiling = audioQualityCeiling,
+                onStreamPicked = onStreamPicked,
+                onEngine = onEngine,
+                signatureSolver = signatureSolver,
+                upgraded = upgraded,
+                loudnessStore = loudnessStore,
+                formatRanking = FormatRanking(loudnessStore, signatureSolverBroken = { signatureSolver.broken }),
+            )
+        }
     }
 }

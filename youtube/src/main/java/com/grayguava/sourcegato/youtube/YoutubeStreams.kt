@@ -7,7 +7,6 @@ import com.grayguava.sourcegato.api.audio.AudioSource
 import com.grayguava.sourcegato.api.audio.StreamInfo
 import com.grayguava.sourcegato.api.audio.StreamQuality
 import com.grayguava.sourcegato.api.video.VideoSource
-import java.io.IOException
 
 /** Ceilings per [StreamQuality], in kbps. */
 public fun StreamQuality.maxKbps(): Int = when (this) {
@@ -37,7 +36,7 @@ public class YoutubeStreams(
     override suspend fun stream(track: Track, quality: StreamQuality): StreamInfo {
         requireOwned(track)
         val ceiling = minOf(quality.maxKbps(), qualityCeiling())
-        return resolve(track.nativeId, ceiling).toInfo()
+        return resolve(track.nativeId, ceiling).toInfo(track.nativeId)
     }
 
     override suspend fun videoStream(track: Track, quality: StreamQuality): StreamInfo {
@@ -46,12 +45,13 @@ public class YoutubeStreams(
         // for audio formats); YouTube Music video rows resolve through the
         // same player walk. A dedicated video ladder is a later refinement.
         val ceiling = minOf(quality.maxKbps(), qualityCeiling())
-        return resolve(track.nativeId, ceiling).toInfo()
+        return resolve(track.nativeId, ceiling).toInfo(track.nativeId)
     }
 
     /**
      * A kept file rather than a streamed one: the download ladder (Opus
      * app-private, AAC when [requireM4a]). Does not touch the playback cache.
+     * Errors are already mapped to [SourceException] inside the resolver.
      */
     public suspend fun download(
         track: Track,
@@ -59,7 +59,7 @@ public class YoutubeStreams(
         requireM4a: Boolean = false,
     ): StreamInfo {
         requireOwned(track)
-        return runCatchingStream { resolver.resolveForDownload(track.nativeId, maxKbps, requireM4a) }.toInfo()
+        return resolver.resolveForDownload(track.nativeId, maxKbps, requireM4a).toInfo(track.nativeId)
     }
 
     /** The media-fetch headers a resolved URL needs (its minting client's identity). */
@@ -76,38 +76,32 @@ public class YoutubeStreams(
     public fun loudnessDbFor(track: Track): Double? =
         if (track.sourceId == YOUTUBE_SOURCE_ID) resolver.loudnessDbFor(track.nativeId) else null
 
-    private fun StreamResolver.Stream.toInfo(): StreamInfo = StreamInfo(
+    private fun StreamResolver.Stream.toInfo(nativeId: String? = null): StreamInfo = StreamInfo(
         url = url,
+        headers = resolver.mediaHeadersFor(url),
+        expiresAtMs = resolver.urlExpiresAtMs(url),
         mimeType = mimeType,
-        bitrateKbps = kbps,
-        contentLength = null,
+        codec = codecOf(mimeType),
+        bitrateKbps = kbps.takeIf { it > 0 },
+        contentLength = resolver.urlContentLength(url),
+        loudnessDb = nativeId?.let { resolver.loudnessDbFor(it) },
     )
+
+    private fun codecOf(mimeType: String): String? = when {
+        "opus" in mimeType -> "opus"
+        "mp4a" in mimeType || "aac" in mimeType -> "aac"
+        "vorbis" in mimeType -> "vorbis"
+        else -> null
+    }
 
     private suspend fun resolve(nativeId: String, ceilingKbps: Int): StreamResolver.Stream {
         // The resolver's playback walk ranks by its configured ceiling; when
         // the caller asks for less, the walk still returns its best probed
         // stream — the ceiling shapes ranking, it does not hard-cap. Kept
         // honest here: StreamInfo reports what was actually minted.
-        // `resolver.resolve` returns the URL; the probed details ride along
-        // in the resolver's own Stream via its internal walk — recover them
-        // from the served map the resolver keeps.
-        val url = runCatchingStream { resolver.resolve(nativeId) }
-        val served = resolver.servedStream(nativeId)
-        return served ?: StreamResolver.Stream(url, 0, "")
+        // Errors are already mapped to SourceException inside the resolver.
+        return resolver.resolveStream(nativeId)
     }
-
-    private suspend fun <T> runCatchingStream(block: suspend () -> T): T =
-        try {
-            block()
-        } catch (e: StreamResolver.PermanentlyUnplayableException) {
-            throw SourceException(SourceError.Unavailable(e.message ?: "unavailable"))
-        } catch (e: Innertube.UnplayableException) {
-            throw SourceException(
-                if (e.looksLikeBotCheck) SourceError.BotCheck else SourceError.Unavailable(e.message ?: "unavailable"),
-            )
-        } catch (e: IOException) {
-            throw SourceException(SourceError.Offline)
-        }
 
     private fun requireOwned(track: Track) {
         if (track.sourceId != YOUTUBE_SOURCE_ID) {

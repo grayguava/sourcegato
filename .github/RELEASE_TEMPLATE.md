@@ -11,29 +11,30 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Highlights
 
-- `:net` absorbs polite-rate flakiness: one retry on 429/503 through the spacing timer, honoring `Retry-After`.
-- `:youtube` ships complete: `po_token.html` and consumer rules inside the AAR, Ktor no longer forced on consumers.
+- `:youtube` playback is correct for generic consumers: full `StreamInfo` (headers, expiry, length, loudness), resolver throws only `SourceException`, `StreamResolver.create` wires InnerTubeX/PoToken internally.
+- `:api` browse gaps closed additively: `homePage`, `shelfItems`, `trackMenu`, playlist subtitle/thumbnail.
+- `:net`: retry defaults on (2 attempts), identical concurrent GETs coalesce.
 
 ### Features
 
-- `:net`: `Http` gains `maxAttempts` (default 1, previous behavior). Set 2 to absorb MusicBrainz 503s in one place.
+- `:api`: `BrowseProvider.homePage()`, `shelfItems(browseId, params)`, `trackMenu(track)` with non-breaking defaults; `PlaylistPage.subtitle`/`thumbnailUrl`; `TrackMenu`.
+- `:youtube`: `StreamResolver.resolveStream`; `StreamResolver.create(http, innertube, context, logger)` factory; `urlExpiresAtMs`/`urlContentLength`.
 
 ### Fixes
 
-- `:youtube`: PoToken generation no longer depends on the consumer shipping `po_token.html` in its own assets.
-- `:youtube`: minified consumers no longer need hand-written keep rules for NewPipe/Rhino/InnerTubeX/Ktor/protobuf; they ship in the AAR.
+- `:youtube`: `StreamInfo` now carries headers/expiry/contentLength/loudnessDb/codec (was url/mime/bitrate only, with a silent kbps=0 fallback on served-map miss).
+- `:youtube`: resolver public surface throws only `SourceException`; mapping moved in from the facade.
+- `:net`: spacing stamp no longer lands 1ms short of the polite gap.
 
 ### Improvements
 
-- `:youtube`: Ktor is implementation-only; no public signature leaks it, so it no longer lands on every consumer's classpath.
+- `:net`: `maxAttempts` default 2 (was 1); identical concurrent GETs coalesce onto one fetch.
 
 ### Docs
 
-- Browse guide shows the complete InnerTubeX/PoToken wiring.
+- Browse guide wiring snippet fixed (undefined variable, missing InnerTubeX/PoToken assembly now shown via `create`).
 
 ### Internal
-
-- `:net`: spacing stamp now guarantees the full gap (loop until due, +1ms for truncation).
 
 **Commit**:
 ```
