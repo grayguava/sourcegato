@@ -5,6 +5,13 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-18
+
+### Added
+
+- `:api`: `HomeShelf`/`ShelfItem` are now `@Serializable` for consumers that
+  cache feeds on disk.
+
 ## [0.9.2] - 2026-12-18
 
 ### Fixed

@@ -9,17 +9,9 @@ Sections with nothing to say are deleted, not left empty.
 
 ## What's new
 
-### Highlights
-
 ### Features
 
-### Fixes
-
-### Improvements
-
-### Docs
-
-### Internal
+- `:api`: `HomeShelf`/`ShelfItem` are now `@Serializable` for consumers that cache feeds on disk.
 
 **Commit**:
 ```

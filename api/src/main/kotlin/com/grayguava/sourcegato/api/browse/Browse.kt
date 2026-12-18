@@ -1,6 +1,7 @@
 package com.grayguava.sourcegato.api.browse
 
 import com.grayguava.sourcegato.api.Track
+import kotlinx.serialization.Serializable
 
 /** What can be browsed to: an album, artist, playlist, or something else entirely. */
 public enum class BrowseType { ALBUM, ARTIST, PLAYLIST, OTHER }
@@ -64,6 +65,7 @@ public enum class SearchFilter(public val params: String?) {
  * [sourceId]'s platform; [browseId] is a page id. Both null never happens
  * from a real provider.
  */
+@Serializable
 public data class ShelfItem(
     public val sourceId: String,
     public val title: String,
@@ -76,6 +78,7 @@ public data class ShelfItem(
 )
 
 /** One shelf (carousel) on a home feed or browse page. */
+@Serializable
 public data class HomeShelf(
     public val sourceId: String,
     public val title: String,
