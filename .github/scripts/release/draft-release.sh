@@ -28,7 +28,7 @@ printf '%s\n' "$notes" > "$RUNNER_TEMP/release-notes.md"
 
 gh release create "$tag" \
   --draft \
-  --title "$tag" \
+  --title "v$tag" \
   --target "$GITHUB_SHA" \
   --notes-file "$RUNNER_TEMP/release-notes.md"
 
