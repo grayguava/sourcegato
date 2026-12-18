@@ -217,16 +217,30 @@ class YoutubeBrowseTest {
         val ownBody = """
             {"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
               {"musicEditablePlaylistDetailHeaderRenderer":{
-                "header":{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Mine"}]}}},
+                "header":{"musicResponsiveHeaderRenderer":{
+                  "title":{"runs":[{"text":"Mine"}]},
+                  "subtitle":{"runs":[{"text":"Rare finds"}]},
+                  "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://img/own.jpg","width":60,"height":60}]}}}
+                }},
                 "editHeader":{"musicPlaylistEditHeaderRenderer":{"title":{"runs":[{"text":"Mine"}]},"privacy":"UNLISTED"}}
-              }},
+              }}
+            ]}}}}],
+            "secondaryContents":{"sectionListRenderer":{"contents":[
               {"musicPlaylistShelfRenderer":{"contents":[]}}
-            ]}}}}]}}}
+            ]}}}}}
         """.trimIndent()
+        val parsed = InnertubeParser.parsePlaylistShelf(Json.parseToJsonElement(ownBody))
+        assertEquals("Rare finds", parsed?.subtitle)
+        assertEquals("https://img/own.jpg", parsed?.thumbnailUrl)
+        assertEquals(true, parsed?.owned)
+        assertEquals("UNLISTED", parsed?.privacy?.apiValue)
+
         val server = FakeServer(ownBody)
         val innertube = Innertube(Http(OkHttpClient.Builder().addInterceptor(server).build()))
         innertube.cookie = "SAPISID=dummy"
         val page = YoutubeBrowse(innertube).playlistPage("VLPLown")
+        assertEquals("Rare finds", page.subtitle)
+        assertEquals("https://img/own.jpg", page.thumbnailUrl)
         assertEquals(true, page.owned)
         assertEquals("UNLISTED", page.privacy?.apiValue)
     }

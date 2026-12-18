@@ -11,7 +11,7 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Fixes
 
-- `:youtube`: `videoPair` returns the muxed video with a null audio side instead of resolving a second audio stream a merging consumer would download twice.
+- `:youtube`: `PlaylistPage` now comes back with `subtitle`, `thumbnailUrl`, `owned` and `privacy` populated from the playlist header where the page states them.
 
 **Commit**:
 ```

@@ -156,8 +156,12 @@ public class YoutubeBrowse(
                 sourceId = YOUTUBE_SOURCE_ID,
                 playlistId = browseId.removePrefix("VL"),
                 title = header?.title,
+                subtitle = header?.subtitle,
+                thumbnailUrl = header?.thumbnailUrl,
                 songs = InnertubeParser.collectSongsDeep(response),
                 suggested = emptyList(),
+                owned = InnertubeParser.parsePlaylistOwned(response),
+                privacy = InnertubeParser.parsePlaylistPrivacy(response),
             )
         // Signed out, no page has a save button, which would read as
         // "owned"; leave it unknown rather than guessing (see Legato).

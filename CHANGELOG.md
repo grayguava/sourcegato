@@ -5,6 +5,16 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-18
+
+### Fixed
+
+- `:youtube`: playlist pages now populate `PlaylistPage.subtitle`,
+  `thumbnailUrl`, `owned` and `privacy` from the header and ownership state
+  where the response carries them; continuation pages leave them null.
+
+## [0.9.1] - 2026-12-17
+
 ### Changed
 
 - `:youtube`: `videoPair` on the muxed ladder now returns a null audio side

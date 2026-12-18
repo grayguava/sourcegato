@@ -619,13 +619,18 @@ public object InnertubeParser {
                 .o("continuationEndpoint").o("continuationCommand").s("token")
                 ?: collectRenderers(playlist, "nextContinuationData").firstOrNull().s("continuation")
         }
+        val header = parseBrowseHeader(root)
         return PlaylistPage(
             sourceId = YOUTUBE_SOURCE_ID,
             playlistId = null,
             title = null,
+            subtitle = header?.subtitle,
+            thumbnailUrl = header?.thumbnailUrl,
             songs = songs,
             suggested = suggested,
             continuation = token,
+            owned = parsePlaylistOwned(root),
+            privacy = parsePlaylistPrivacy(root),
         )
     }
 

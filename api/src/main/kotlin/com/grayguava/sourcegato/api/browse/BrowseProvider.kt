@@ -172,9 +172,12 @@ public data class PlaylistPage(
     public val sourceId: String,
     public val playlistId: String?,
     public val title: String?,
-    /** Header subtitle: "Album • Artist • 2024" or a playlist blurb. */
+    /**
+     * Header subtitle: "Album • Artist • 2024" or a playlist blurb; null on
+     * continuation pages and when no header states one.
+     */
     public val subtitle: String? = null,
-    /** Header cover, or null when the page states none. */
+    /** Header cover, or null when the page states none (including continuation pages). */
     public val thumbnailUrl: String? = null,
     public val songs: List<Track>,
     /** Tracks the platform suggests when this playlist runs out. */
@@ -182,10 +185,15 @@ public data class PlaylistPage(
     public val continuation: String? = null,
     public val libraryState: LibraryState? = null,
     /**
-     * Whether the signed-in account made this playlist (as opposed to merely
-     * saving it), or null when the page does not decide it.
+     * Whether this playlist is editable by the signed-in account (its owner),
+     * or null when the page does not decide it. Distinct from
+     * [libraryState]'s `saved`: saved means the playlist is in the library,
+     * owned means the signed-in account can edit it.
      */
     public val owned: Boolean? = null,
-    /** Who can see this playlist, when the account owns it and states it. */
+    /**
+     * Who can see this playlist, when the signed-in account owns it and the
+     * page states it; null otherwise.
+     */
     public val privacy: PlaylistPrivacy? = null,
 )
