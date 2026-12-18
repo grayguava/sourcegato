@@ -1,8 +1,8 @@
 # Sourcegato
 
-[![CI](https://shieldcn.dev/github/grayguava/sourcegato/ci.svg?variant=secondary&size=default&split=true)](https://github.com/grayguava/sourcegato/actions)
-[![License](https://shieldcn.dev/github/grayguava/sourcegato/license.svg?variant=secondary&size=default&split=true)](https://github.com/grayguava/sourcegato/blob/main/LICENSE)
-[![JitPack](https://shieldcn.dev/github/grayguava/sourcegato/release.svg?variant=secondary&size=default&split=true)](https://jitpack.io/#com.github.grayguava.sourcegato/sourcegato)
+[![CI](https://shieldcn.dev/github/grayguava/sourcegato/ci.svg?variant=secondary&split=true)](https://github.com/grayguava/sourcegato/actions)
+[![License](https://shieldcn.dev/github/grayguava/sourcegato/license.svg?variant=secondary&split=true)](https://github.com/grayguava/sourcegato/blob/main/LICENSE)
+[![JitPack](https://shieldcn.dev/github/grayguava/sourcegato/release.svg?variant=secondary&split=true)](https://jitpack.io/#com.github.grayguava.sourcegato/sourcegato)
 
 One-stop provider layer for FOSS music streaming apps: lyrics, artwork, artist
 images, song info, streams, and more, behind sourcegato-owned models and
