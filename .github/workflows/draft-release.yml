@@ -78,7 +78,7 @@ jobs:
       - uses: ./.github/actions/android-setup
 
       - name: Run the unit tests
-        run: ./gradlew :net:test :songinfo:test :lyrics:testDebugUnitTest :artwork:testDebugUnitTest
+        run: ./gradlew :net:test :songinfo:test :links:test :lyrics:testDebugUnitTest :artwork:testDebugUnitTest :local:testDebugUnitTest
 
   draft:
     needs: [preflight, test]

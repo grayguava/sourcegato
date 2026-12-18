@@ -5,6 +5,15 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
+### Added
+
+- `:local`: new module. On-device MediaStore audio as `Track`s owned by
+  `LocalSources.LOCAL`, plus content-Uri helpers.
+- `:links`: new module. Shared song links resolved to title/artist via
+  Deezer and UniTune, with a reusable Deezer catalogue client.
+
 ## [0.9.3] - 2026-12-18
 
 ### Added

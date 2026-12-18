@@ -11,7 +11,8 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Features
 
-- `:api`: `HomeShelf`/`ShelfItem` are now `@Serializable` for consumers that cache feeds on disk.
+- `:local`: new module. On-device MediaStore audio as `Track`s owned by `LocalSources.LOCAL`, plus content-Uri helpers.
+- `:links`: new module. Shared song links resolved to title/artist via Deezer and UniTune, with a reusable Deezer catalogue client.
 
 **Commit**:
 ```
