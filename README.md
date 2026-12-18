@@ -45,10 +45,10 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.9.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.9.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.9.0")
-implementation("com.github.grayguava.sourcegato:youtube:0.9.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.9.2")
+implementation("com.github.grayguava.sourcegato:songinfo:0.9.2")
+implementation("com.github.grayguava.sourcegato:artwork:0.9.2")
+implementation("com.github.grayguava.sourcegato:youtube:0.9.2")
 ```
 
 ## Documentation

@@ -64,6 +64,10 @@ page.items // List<SearchResult>: TopTrack / TrackRow / Browse
 val more = youtube.moreSearch(page.continuation!!)
 
 val home = youtube.home()                 // List<HomeShelf>
+val feed = youtube.feed("FEmusic_home")   // BrowsePage<HomeShelf>
+val moreFeed = youtube.moreFeed(feed.continuation!!)
+val shelf = youtube.shelfItems(browseId)
+val moreShelf = youtube.moreShelfItems(shelf.continuation!!)
 val artist = youtube.artistPage(browseId) // ArtistPage (songs + sections)
 val playlist = youtube.playlistPage(browseId)
 val next = youtube.morePlaylist(playlist.continuation!!)
@@ -76,6 +80,10 @@ Leaf types: `BrowseItem`, `ShelfItem`, `HomeShelf`, `MoodGenreSection`,
 `SubscriptionState`, `ArtistPage`, `PlaylistPage`, enums `BrowseType`,
 `SearchFilter`, `LikeStatus`, `PlaylistPrivacy`. Account/session secrets
 (cookies, tokens) never appear in these types.
+
+First playlist pages fill `PlaylistPage.subtitle`, `thumbnailUrl`, `owned`
+and `privacy` from the header where the page states them; continuation
+pages leave those four null.
 
 Search merges per source with attribution; dedupe happens within a source
 only. The same song on two platforms is two results, and grouping is your
@@ -93,8 +101,9 @@ val video: StreamInfo = router.video(track, StreamQuality.MEDIUM)
 ```
 
 `StreamInfo` carries the URL, request headers, expiry (epoch ms when
-known), mime/codec/bitrate/content-length, and loudness. Signed URLs die:
-re-resolve rather than persist.
+known), mime/codec/bitrate/content-length, loudness, and for
+video-carrying streams height/width/fps. Signed URLs die: re-resolve
+rather than persist.
 
 Dispatch is by `Track.sourceId`. A track whose platform has no wired
 source fails as `SourceException(SourceError.Unsupported("audio:<id>"))`;

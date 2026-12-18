@@ -9,9 +9,17 @@ Sections with nothing to say are deleted, not left empty.
 
 ## What's new
 
+### Highlights
+
+### Features
+
 ### Fixes
 
-- `:youtube`: `PlaylistPage` now comes back with `subtitle`, `thumbnailUrl`, `owned` and `privacy` populated from the playlist header where the page states them.
+### Improvements
+
+### Docs
+
+### Internal
 
 **Commit**:
 ```

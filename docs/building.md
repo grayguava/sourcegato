@@ -37,7 +37,7 @@ To try the artifacts from another project without publishing:
           :youtube:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.9.0` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.9.2` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
