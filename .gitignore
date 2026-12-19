@@ -2,7 +2,7 @@ plan.md
 PROGRESS.md
 .gradle/
 build/
-*/build/
+**/build/
 local.properties
 .idea/
 *.iml

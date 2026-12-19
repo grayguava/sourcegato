@@ -23,7 +23,7 @@
 ```
 
 Tests never touch the network: provider answers are inline response bodies
-plus recorded fixtures under `lyrics/src/test/resources/`, parsed offline.
+plus recorded fixtures under `modules/lyrics/src/test/resources/`, parsed offline.
 Romanizer/Japanese-readings tests run under Robolectric.
 
 To try the artifacts from another project without publishing:
