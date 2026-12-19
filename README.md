@@ -23,7 +23,6 @@ aggregator artifact.
 | `:songinfo` | Credits and metadata from Apple Music and MusicBrainz, with per-field source ids. |
 | `:artwork` | Album covers, artist photos, and playback art, with per-result source ids. |
 | `:youtube` | YouTube/YouTube Music browse and streams (search, pages, account, audio/video resolution). |
-| `:local` | On-device audio from MediaStore, as `Track`s. |
 | `:links` | Shared song links (Deezer, UniTune) resolved to title/artist. |
 
 ## Supported sources
@@ -34,7 +33,6 @@ aggregator artifact.
 | Song info | Apple Music (iTunes Search API); MusicBrainz; YouTube Music (via `:youtube`) |
 | Artwork | Apple Music; Deezer; Cover Art Archive (through MusicBrainz); YouTube Music (via `:youtube`) |
 | YouTube | YouTube Music browse, audio/video streams, captions |
-| Local | MediaStore audio |
 | Links | Deezer; UniTune |
 
 ## Quick start
@@ -53,7 +51,6 @@ implementation("com.github.grayguava.sourcegato:lyrics:0.10.0")
 implementation("com.github.grayguava.sourcegato:songinfo:0.10.0")
 implementation("com.github.grayguava.sourcegato:artwork:0.10.0")
 implementation("com.github.grayguava.sourcegato:youtube:0.10.0")
-implementation("com.github.grayguava.sourcegato:local:0.10.0")
 implementation("com.github.grayguava.sourcegato:links:0.10.0")
 ```
 
@@ -67,7 +64,6 @@ implementation("com.github.grayguava.sourcegato:links:0.10.0")
   sizing, playback art, custom providers.
 - [Browse and streams guide](docs/browse.md): `Track`, browse surfaces,
   stream resolution and routing, wiring `:youtube`.
-- [Local guide](docs/local.md): on-device audio from MediaStore.
 - [Links guide](docs/links.md): shared song links resolved via Deezer/UniTune.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.

@@ -9,10 +9,9 @@ Sections with nothing to say are deleted, not left empty.
 
 ## What's new
 
-### Features
+### Fixes
 
-- `:local`: new module. On-device MediaStore audio as `Track`s owned by `LocalSources.LOCAL`, plus content-Uri helpers.
-- `:links`: new module. Shared song links resolved to title/artist via Deezer and UniTune, with a reusable Deezer catalogue client.
+- `:local`: module and `api/local` removed; sourcegato stays network-side.
 
 **Commit**:
 ```

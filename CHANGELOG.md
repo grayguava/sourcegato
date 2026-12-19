@@ -5,6 +5,13 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
+### Removed
+
+- `:local`: module dropped, and `api/local` (`LocalSources.LOCAL`) removed
+  with it. sourcegato stays network-side.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

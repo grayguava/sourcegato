@@ -3,4 +3,4 @@ jdk:
 before_install:
   - git config --global --add safe.directory /build || true
 install:
-  - ./gradlew :api:publishReleasePublicationToMavenLocal :net:publishReleasePublicationToMavenLocal :lyrics:publishReleasePublicationToMavenLocal :songinfo:publishReleasePublicationToMavenLocal :artwork:publishReleasePublicationToMavenLocal :youtube:publishReleasePublicationToMavenLocal :local:publishReleasePublicationToMavenLocal :links:publishReleasePublicationToMavenLocal -PsourcegatoCompileSdk=36
+  - ./gradlew :api:publishReleasePublicationToMavenLocal :net:publishReleasePublicationToMavenLocal :lyrics:publishReleasePublicationToMavenLocal :songinfo:publishReleasePublicationToMavenLocal :artwork:publishReleasePublicationToMavenLocal :youtube:publishReleasePublicationToMavenLocal :links:publishReleasePublicationToMavenLocal -PsourcegatoCompileSdk=36

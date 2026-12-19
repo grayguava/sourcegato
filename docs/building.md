@@ -3,8 +3,8 @@
 ## Requirements
 
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
-- Android SDK with platform 37 for `:lyrics`, `:artwork`, `:local` and
-  `:youtube` locally (`compileSdk 37` is required by OkHttp 5.5's Android artifact,
+- Android SDK with platform 37 for `:lyrics`, `:artwork` and `:youtube`
+  locally (`compileSdk 37` is required by OkHttp 5.5's Android artifact,
   so consumers also compile against SDK 37 or later). JitPack publishes with
   `-PsourcegatoCompileSdk=36` because its image ships the Android 37.0
   preview platform layout that AGP 8.10.1 cannot resolve by target name,
@@ -17,8 +17,7 @@
 
 ```sh
 ./gradlew :api:test :net:test :songinfo:test :links:test \
-          :lyrics:testDebugUnitTest :artwork:testDebugUnitTest :youtube:testDebugUnitTest \
-          :local:testDebugUnitTest
+          :lyrics:testDebugUnitTest :artwork:testDebugUnitTest :youtube:testDebugUnitTest
 ./gradlew :api:compileKotlin :net:compileKotlin
 ./gradlew :lyrics:assembleRelease
 ```
@@ -36,7 +35,6 @@ To try the artifacts from another project without publishing:
           :songinfo:publishReleasePublicationToMavenLocal \
           :artwork:publishReleasePublicationToMavenLocal \
           :youtube:publishReleasePublicationToMavenLocal \
-          :local:publishReleasePublicationToMavenLocal \
           :links:publishReleasePublicationToMavenLocal
 ```
 
@@ -47,17 +45,16 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.10.0` with
 
 - `:api` is pure Kotlin/JVM (coroutines + serialization only, no Android
   deps); `:net`, `:songinfo` and `:links` are pure Kotlin/JVM + OkHttp. Only
-  `:lyrics`, `:artwork`, `:local` and `:youtube` are Android libraries (minSdk 26):
+  `:lyrics`, `:artwork` and `:youtube` are Android libraries (minSdk 26):
   `Romanizer` uses `android.icu`, the artist-photo pin store wraps
-  `SharedPreferences`, `:local` reads MediaStore, and `:youtube` carries
-  the WebView PoToken path.
+  `SharedPreferences`, and `:youtube` carries the WebView PoToken path.
 - `explicitApi()` is on everywhere: new public declarations must say so.
 - No `com.grayguava.legato` import anywhere; no mutable-state `object` in
   `:api` or the service layer. Providers are internal; consumers see
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
   clean module names (`api`, `net`, `lyrics`, `songinfo`, `artwork`, `youtube`,
-  `local`, `links`). One master
+  `links`). One master
   version covers
   the whole project: the root `version` file. Every module inherits it
   and publishes `project.version`, and the release tag carries the same
