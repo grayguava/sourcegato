@@ -36,4 +36,58 @@ class MusicLinksTest {
             deezer.parseSearch(body),
         )
     }
+
+    @Test fun parsesAppleLinks() {
+        assertEquals(
+            AppleLink("us", "1544494392", "hello"),
+            links.parseAppleLink("https://music.apple.com/us/album/hello/1544494115?i=1544494392"),
+        )
+        assertEquals(
+            AppleLink("in", "12345", "jaiye-sajana"),
+            links.parseAppleLink("https://music.apple.com/in/song/jaiye-sajana/12345"),
+        )
+        assertEquals(
+            AppleLink("us", "999", "hello"),
+            links.parseAppleLink("https://music.apple.com/song/hello?i=999"),
+        )
+        assertNull(links.parseAppleLink("https://music.youtube.com/watch?v=abc"))
+    }
+
+    @Test fun readsAppleLookup() {
+        val body = """{"results":[{"kind":"collection","trackName":"Hello"},{"kind":"song","trackName":"Hello","artistName":"Adele"}]}"""
+        assertEquals(ResolvedLink("Hello", "Adele"), links.parseAppleLookup(body))
+        assertNull(links.parseAppleLookup("""{"results":[{"kind":"song","trackName":"Hello"}]}"""))
+    }
+
+    @Test fun readsOgTitle() {
+        assertEquals(
+            ResolvedLink("Jaiye Sajana", "Shashwat Sachdev, Jasmine Sandlas & Satinder Sartaaj"),
+            links.parseOgTitle(
+                """<meta property="og:title" content="Jaiye Sajana by Shashwat Sachdev, Jasmine Sandlas &amp; Satinder Sartaaj on Apple Music">""",
+            ),
+        )
+        // Artist names containing "by" split on the last one.
+        assertEquals(
+            ResolvedLink("Stand by Me", "Ben E. King"),
+            links.parseOgTitle("""<meta property="og:title" content="Stand by Me by Ben E. King on Apple Music">"""),
+        )
+        // Missing suffix still parses.
+        assertEquals(
+            ResolvedLink("Hello", "Adele"),
+            links.parseOgTitle("""<meta content="Hello by Adele" property="og:title">"""),
+        )
+        // Entities unescape.
+        assertEquals(
+            ResolvedLink("Don't Stop", "Journey \"Live\""),
+            links.parseOgTitle("""<meta property="og:title" content="Don&#39;t Stop by Journey &quot;Live&quot; on Apple Music">"""),
+        )
+        assertNull(links.parseOgTitle("<html><head><title>Nothing</title></head></html>"))
+    }
+
+    @Test fun slugSearchNeedsExactNormalizedMatch() {
+        val body = """{"results":[{"trackName":"Hello (Live)","artistName":"Adele"},{"trackName":"Hello!","artistName":"Adele"}]}"""
+        assertEquals(ResolvedLink("Hello!", "Adele"), links.parseSlugSearch(body, "hello"))
+        assertNull(links.parseSlugSearch(body, "goodbye"))
+        assertNull(links.parseSlugSearch(body, "hello-live-version"))
+    }
 }

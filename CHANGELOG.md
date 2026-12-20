@@ -5,6 +5,13 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
+### Added
+
+- `:links`: Apple Music links now resolve directly (iTunes lookup, page
+  title, then slug search) before the UniTune fallback.
+
 ## [0.11.0] - 2026-12-19
 
 ### Removed

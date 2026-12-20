@@ -14,7 +14,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.10.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.12.0")
 ```
 
 `:api` and `:net` come in transitively; publish nothing else by hand.

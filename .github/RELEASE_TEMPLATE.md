@@ -9,9 +9,12 @@ Sections with nothing to say are deleted, not left empty.
 
 ## What's new
 
-### Fixes
+### Features
 
-- `:local`: module and `api/local` removed; sourcegato stays network-side.
+- `:links`: Apple Music links now resolve directly (iTunes lookup, page title, then slug search) before the UniTune fallback.
+
+> [!IMPORTANT]
+> Non-Apple, non-Deezer links still resolve through UniTune, whose hosted API currently times out (about 60 seconds, then no match). Apple Music links now bypass it and resolve directly.
 
 **Commit**:
 ```

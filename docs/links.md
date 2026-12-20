@@ -14,7 +14,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:links:0.10.0")
+implementation("com.github.grayguava.sourcegato:links:0.12.0")
 ```
 
 `:api` and `:net` arrive transitively through `:links`.
@@ -30,8 +30,12 @@ val song: ResolvedLink? = url?.let { links.resolve(it) }
 
 `linkIn` accepts Apple Music, Deezer, Tidal, Amazon Music, SoundCloud,
 song.link/album.link and other universal-link hosts, Pandora and Napster.
-`resolve` reads Deezer track URLs from Deezer's own catalogue and
-everything else through UniTune; any failure answers null.
+`resolve` tries, in order: Deezer track URLs from Deezer's own
+catalogue, Apple Music links resolved directly from Apple (iTunes
+lookup, then the page title, then a slug-matched search), and UniTune
+for everything else. Any failure falls through to the next step and
+answers null. UniTune is a third-party hosted API; while it is
+unreachable or timing out, links that need it answer null.
 
 The Deezer client is usable on its own:
 

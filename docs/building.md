@@ -38,7 +38,7 @@ To try the artifacts from another project without publishing:
           :links:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.10.0` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.12.0` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
