@@ -9,16 +9,9 @@ Sections with nothing to say are deleted, not left empty.
 
 ## What's new
 
-### Features
-
-- `:links`: Apple Music links now resolve directly (iTunes lookup, page title, then slug search) before the UniTune fallback.
-
 ### Internal
 
 - Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0.
-
-> [!IMPORTANT]
-> Non-Apple, non-Deezer links still resolve through UniTune, whose hosted API currently times out (about 60 seconds, then no match). Apple Music links now bypass it and resolve directly.
 
 **Commit**:
 ```
