@@ -5,12 +5,8 @@
 - JDK 17 (the toolchain everything targets; running on a newer JDK is fine).
 - Android SDK with platform 37 for `:lyrics`, `:artwork` and `:youtube`
   locally (`compileSdk 37` is required by OkHttp 5.5's Android artifact,
-  so consumers also compile against SDK 37 or later). JitPack publishes with
-  `-PsourcegatoCompileSdk=36` because its image ships the Android 37.0
-  preview platform layout that AGP 8.10.1 cannot resolve by target name,
-  and the first tagged build failed on exactly that. The module uses no
-  APIs above 36, so the published AAR is unaffected.
-- Gradle wrapper 8.11.1, Kotlin 2.4.10, AGP 8.10.1, pinned in
+  so consumers also compile against SDK 37 or later).
+- Gradle wrapper 9.9.4, Kotlin 2.5.0, AGP 9.5.3, pinned in
   `gradle/wrapper/` and the root `build.gradle.kts`; no global Gradle needed.
 
 ## Build and test
