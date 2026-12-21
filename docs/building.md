@@ -12,7 +12,7 @@
 ## Build and test
 
 ```sh
-./gradlew :api:test :net:test :songinfo:test :links:test \
+./gradlew :api:test :net:test :songinfo:test :links:test :addons:test \
           :lyrics:testDebugUnitTest :artwork:testDebugUnitTest :youtube:testDebugUnitTest
 ./gradlew :api:compileKotlin :net:compileKotlin
 ./gradlew :lyrics:assembleRelease
@@ -31,16 +31,17 @@ To try the artifacts from another project without publishing:
           :songinfo:publishReleasePublicationToMavenLocal \
           :artwork:publishReleasePublicationToMavenLocal \
           :youtube:publishReleasePublicationToMavenLocal \
-          :links:publishReleasePublicationToMavenLocal
+          :links:publishReleasePublicationToMavenLocal \
+          :addons:publishReleasePublicationToMavenLocal
 ```
 
-then depend on `com.github.grayguava.sourcegato:lyrics:0.12.0` with
+then depend on `com.github.grayguava.sourcegato:lyrics:0.13.0` with
 `mavenLocal()` first in your repositories.
 
 ## Module rules
 
 - `:api` is pure Kotlin/JVM (coroutines + serialization only, no Android
-  deps); `:net`, `:songinfo` and `:links` are pure Kotlin/JVM + OkHttp. Only
+  deps); `:net`, `:songinfo`, `:links` and `:addons` are pure Kotlin/JVM + OkHttp. Only
   `:lyrics`, `:artwork` and `:youtube` are Android libraries (minSdk 26):
   `Romanizer` uses `android.icu`, the artist-photo pin store wraps
   `SharedPreferences`, and `:youtube` carries the WebView PoToken path.
@@ -50,7 +51,7 @@ then depend on `com.github.grayguava.sourcegato:lyrics:0.12.0` with
   `LyricsService` and the `api` contracts only.
 - Coordinates: group `com.github.grayguava.sourcegato`, artifactIds are the
   clean module names (`api`, `net`, `lyrics`, `songinfo`, `artwork`, `youtube`,
-  `links`). One master
+  `links`, `addons`). One master
   version covers
   the whole project: the root `version` file. Every module inherits it
   and publishes `project.version`, and the release tag carries the same

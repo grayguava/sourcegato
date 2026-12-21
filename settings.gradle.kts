@@ -15,7 +15,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sourcegato"
-include(":api", ":net", ":lyrics", ":songinfo", ":artwork", ":youtube", ":links")
+include(":api", ":net", ":lyrics", ":songinfo", ":artwork", ":youtube", ":links", ":addons")
 
 // Module sources live under modules/; task paths (:api:test, ...) are unchanged.
 project(":api").projectDir = file("modules/api")
@@ -25,3 +25,4 @@ project(":songinfo").projectDir = file("modules/songinfo")
 project(":artwork").projectDir = file("modules/artwork")
 project(":youtube").projectDir = file("modules/youtube")
 project(":links").projectDir = file("modules/links")
+project(":addons").projectDir = file("modules/addons")

@@ -30,7 +30,8 @@ or endorsed by any of them.
   romaji batches)
 
 Some providers' request formats follow public clients/integrations,
-credited in the source file concerned.
+credited in the source file concerned. The `:addons` client implements
+the documented [BitChord add-on protocol](https://bitchord.kushagrasingh.in/docs).
 
 ## Libraries
 

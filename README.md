@@ -24,6 +24,7 @@ aggregator artifact.
 | `:artwork` | Album covers, artist photos, and playback art, with per-result source ids. |
 | `:youtube` | YouTube/YouTube Music browse and streams (search, pages, account, audio/video resolution). |
 | `:links` | Shared song links (Deezer, UniTune) resolved to title/artist. |
+| `:addons` | User-configured HTTP audio addons (manifest/search/stream clients). |
 
 ## Supported sources
 
@@ -34,6 +35,7 @@ aggregator artifact.
 | Artwork | Apple Music; Deezer; Cover Art Archive (through MusicBrainz); YouTube Music (via `:youtube`) |
 | YouTube | YouTube Music browse, audio/video streams, captions |
 | Links | Deezer; UniTune |
+| Addons | BitChord-protocol addon servers (user-configured) |
 
 ## Quick start
 
@@ -47,11 +49,12 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:lyrics:0.12.0")
-implementation("com.github.grayguava.sourcegato:songinfo:0.12.0")
-implementation("com.github.grayguava.sourcegato:artwork:0.12.0")
-implementation("com.github.grayguava.sourcegato:youtube:0.12.0")
-implementation("com.github.grayguava.sourcegato:links:0.12.0")
+implementation("com.github.grayguava.sourcegato:lyrics:0.13.0")
+implementation("com.github.grayguava.sourcegato:songinfo:0.13.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.13.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.13.0")
+implementation("com.github.grayguava.sourcegato:links:0.13.0")
+implementation("com.github.grayguava.sourcegato:addons:0.13.0")
 ```
 
 ## Documentation
@@ -65,6 +68,7 @@ implementation("com.github.grayguava.sourcegato:links:0.12.0")
 - [Browse and streams guide](docs/browse.md): `Track`, browse surfaces,
   stream resolution and routing, wiring `:youtube`.
 - [Links guide](docs/links.md): shared song links resolved via Deezer/UniTune.
+- [Addons guide](docs/addons.md): user-configured HTTP audio addons, supplied clients.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
 - [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

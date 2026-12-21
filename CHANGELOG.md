@@ -5,6 +5,15 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-21
+
+### Added
+
+- `:addons`: new module. User-configured HTTP audio addons (BitChord
+  protocol) as manifest/search/stream clients with ordered multi-source
+  lookup and probing. Declared format metadata only; verifying true
+  lossless stays with the app.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

@@ -1,9 +1,15 @@
 # Links guide
 
-Song links from other services, read for the title and artist they name.
-Package roots: `com.grayguava.sourcegato.api.links` (the resolved-link
-model) and `com.grayguava.sourcegato.links` (the client). `:links` is a
-pure Kotlin/JVM module over the shared `net.Http`.
+Song links from other services, read for the title and artist they name,
+so your app can find the same song in its own catalogue. Package roots:
+`com.grayguava.sourcegato.api.links` (the resolved-link model) and
+`com.grayguava.sourcegato.links` (the client). `:links` is a pure
+Kotlin/JVM module over the shared `net.Http`.
+
+This module answers one question — "what song is this link?" — it does
+not play, download or convert anything. Typical uses: paste detection
+in a search box, handling a shared-music-link intent, or enriching a
+message that contains a link.
 
 ## Dependency
 
@@ -14,36 +20,78 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:links:0.12.0")
+implementation("com.github.grayguava.sourcegato:links:0.13.0")
 ```
 
 `:api` and `:net` arrive transitively through `:links`.
 
-## Usage
+## Finding a link in text
+
+`linkIn` extracts the first recognisable music-services URL from
+arbitrary text (a share message, clipboard contents, chat text):
 
 ```kotlin
 val links = MusicLinks(http) // userAgent defaults to sourcegato's
 
-val url = links.linkIn(sharedText)      // first recognisable music link, or null
+val url = links.linkIn(sharedText)      // String?, first match only
 val song: ResolvedLink? = url?.let { links.resolve(it) }
 ```
 
-`linkIn` accepts Apple Music, Deezer, Tidal, Amazon Music, SoundCloud,
-song.link/album.link and other universal-link hosts, Pandora and Napster.
-`resolve` tries, in order: Deezer track URLs from Deezer's own
-catalogue, Apple Music links resolved directly from Apple (iTunes
-lookup, then the page title, then a slug-matched search), and UniTune
-for everything else. Any failure falls through to the next step and
-answers null. UniTune is a third-party hosted API; while it is
-unreachable or timing out, links that need it answer null.
+Recognised hosts: Apple Music (`music.apple.com`, `itunes.apple.com`),
+Deezer (`deezer.com`, `deezer.page.link`, `link.deezer.com`), Tidal,
+Amazon Music (any `music.amazon.*` host), SoundCloud, the
+song.link/album.link family (including odesli.co and unitune.art),
+Pandora and Napster. A leading `www.` is ignored. Anything else —
+including YouTube links — answers null.
 
-The Deezer client is usable on its own:
+## Resolving a link
+
+`resolve(url)` returns `ResolvedLink(title, artist)`, or null. It tries
+the following sources in order and falls through on any failure
+(cancellation aside):
+
+1. **Deezer** — Deezer track URLs are read from Deezer's own catalogue
+   (`deezer.com/track/<id>`, with or without a locale prefix).
+2. **Apple Music direct** — Apple links never need a third party:
+   - iTunes lookup by the song id (the `i` query parameter, else the
+     trailing numeric path segment) in the link's storefront;
+   - failing that, the page's `og:title` ("<title> by <artist> on Apple
+     Music"), fetched as a desktop browser;
+   - failing that, an iTunes search for the URL slug, accepted only on
+     an exact normalized-title match — this rescues links whose id has
+     gone stale while the slug stayed correct.
+3. **UniTune** — everything else goes to the UniTune conversion API,
+   which answers with the entity the link named.
+
+Mind the latency profile: Deezer and Apple steps are single quick
+requests, but UniTune is a third-party hosted API that can be slow to
+wake (tens of seconds) or unreachable entirely, in which case links
+that need it answer null after that wait. Do resolution off the main
+thread with a loading state, and treat null as "unknown song", never as
+an error worth surfacing raw.
+
+## The Deezer client on its own
+
+`Deezer` is a small reusable client for Deezer's public catalogue (no
+key needed), independent of link resolution:
 
 ```kotlin
 val deezer = Deezer(http)
 val found: List<DeezerTrack> = deezer.search("daft punk harder better", limit = 5)
-val one: DeezerTrack? = deezer.track(found.first().id) // id, title, artist, durationS, isrc, coverUrl
+val one: DeezerTrack? = deezer.track(found.first().id)
 ```
 
-Search answers empty and single-track lookups answer null when Deezer
-cannot be asked or does not know the song.
+`DeezerTrack` carries `id`, `title`, `artist`, `durationS`, `isrc` and
+`coverUrl` (the 1000px `cover_xl` when the catalogue states one).
+Search answers an empty list and single-track lookups answer null when
+Deezer cannot be asked, returns an error object, or does not know the
+song — failures never throw out of these calls (cancellation aside).
+
+## Limits
+
+- Resolution is title/artist only. There is no ISRC, duration or album
+  in `ResolvedLink`; if your matching needs more, resolve identity
+  through your own catalogue search afterwards (that is how the Apple
+  slug search stays honest about near-misses).
+- A FLAC-looking answer from a third-party service proves nothing about
+  the upstream master. `:links` reports identity, not audio quality.
