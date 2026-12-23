@@ -20,7 +20,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:links:0.14.0")
+implementation("com.github.grayguava.sourcegato:links:0.14.1")
 ```
 
 `:api` and `:net` arrive transitively through `:links`.
@@ -98,9 +98,10 @@ val playlist: ImportedPlaylist? = spotify.playlist(
     "https://open.spotify.com/playlist/1bHbbsIRcTrRQpzbE44QvP?si=...",
 )
 // also accepts a bare 22-char id and spotify:playlist:<id> URIs
-playlist?.title     // "songs"
-playlist?.coverUrl  // largest coverArt source, when stated
-playlist?.tracks    // ImportedTrack(title, artist, durationS)
+playlist?.title       // "songs"
+playlist?.coverUrl    // largest coverArt source, when stated
+playlist?.totalTracks // source-stated count; may exceed tracks.size
+playlist?.tracks      // ImportedTrack(title, artist, durationS)
 ```
 
 How it reads the playlist: the embed page first (its embedded JSON
@@ -158,7 +159,21 @@ Same model, same rules: title and largest cover from the header,
 tracks in order with `m:ss` durations converted to seconds. The embed
 renders its first tracks server-side (50 observed). The main
 `tidal.com/playlist/<uuid>` page itself is only a shell (title/cover in
-`og:` tags), so the importer always fetches the embed, never the shell.
+`og:` tags), so tracks always come from the embed; the shell is only
+read, best-effort, for its stated `numTracks` total. Unlike Spotify,
+there is no anonymous paging past the prefix: the rest sits behind
+TIDAL's own app token, and borrowing the web player's token (e.g.
+harvesting it PoToken-style from a WebView) is deliberately not done —
+it impersonates TIDAL's first-party client. A consumer with its own
+TIDAL developer credential can page through the official API itself.
+
+Every importer also reports `ImportedPlaylist.totalTracks` — the
+source's stated count, when it states one (Spotify Pathfinder's
+`totalCount`, Apple's header line, TIDAL's JSON-LD `numTracks`). When
+it exceeds `tracks.size`, only the embedded prefix was readable; Apple
+and TIDAL expose no anonymous paging past it (Apple's amp API needs a
+MusicKit token), so the count is how truncation stays visible instead
+of silent. Apple covers are templated at 1200px.
 
 ## Limits
 

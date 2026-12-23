@@ -16,8 +16,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * Metadata only — resolving tracks to a playable catalogue is the
  * consumer's matching work. Failures answer null (cancellation aside).
  *
- * The embed renders its first tracks server-side (50 observed); longer
- * playlists return the embedded prefix.
+ * The embed renders its first tracks server-side (50 observed, no
+ * anonymous paging past them); longer playlists return the embedded
+ * prefix, with the stated total filled in from the main page's JSON-LD
+ * when it can be read.
  */
 public class TidalPlaylists(private val http: Http) {
 
@@ -31,7 +33,25 @@ public class TidalPlaylists(private val http: Http) {
         } catch (e: Exception) {
             return null
         }
-        return parseEmbed(html)
+        val playlist = parseEmbed(html) ?: return null
+        // The embed caps at its first rows and states no total; the main
+        // page's JSON-LD does. Best-effort second fetch, only to name the
+        // truncation — a failure there leaves the count unknown, never
+        // fails the import.
+        return if (playlist.totalTracks == null) {
+            playlist.copy(totalTracks = fetchStatedCount(parsed.id))
+        } else {
+            playlist
+        }
+    }
+
+    private suspend fun fetchStatedCount(id: String): Int? = try {
+        val shell = http.text("$MAIN_BASE/$id", headers = BROWSER_HEADERS, limit = SHELL_LIMIT_BYTES)
+        numTracks(shell)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     /** Everything [playlist] needs from a link: the playlist UUID and its embed URL. */
@@ -60,8 +80,13 @@ public class TidalPlaylists(private val http: Http) {
             title = title,
             tracks = tracks,
             coverUrl = coverUrlOf(html),
+            totalTracks = numTracks(html),
         )
     }
+
+    /** Stated track count from the JSON-LD (`"numTracks":50`), when present. */
+    private fun numTracks(html: String): Int? =
+        NUM_TRACKS.find(html)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
 
     private fun coverUrlOf(html: String): String? {
         // Header cover-art srcset; take the largest declared width.
@@ -170,8 +195,12 @@ public class TidalPlaylists(private val http: Http) {
         private val SRCSET_ENTRY = Regex("""(\S+)\s+(\d+)w""")
         private val OG_IMAGE =
             Regex("""<meta[^>]*property="og:image"[^>]*content="([^"]+)"""", RegexOption.IGNORE_CASE)
+        private val NUM_TRACKS =
+            Regex(""""numTracks"\s*:\s*(\d+)""", RegexOption.IGNORE_CASE)
         private const val EMBED_BASE: String = "https://embed.tidal.com/playlists"
+        private const val MAIN_BASE: String = "https://tidal.com/playlist"
         private const val PAGE_LIMIT_BYTES: Long = 4_194_304L
+        private const val SHELL_LIMIT_BYTES: Long = 262_144L
         private const val USER_AGENT: String =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"

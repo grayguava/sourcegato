@@ -5,6 +5,28 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-23
+
+### Added
+
+- `:net`: `Http.bytes(url, headers, limit)`, a binary twin of `text()`
+  sharing spacing, retry and coalescing. `text()` now decodes from it.
+- `:links`/`:api`: `ImportedPlaylist.totalTracks` holds the source's
+  stated track count (Spotify Pathfinder `totalCount`, Apple header
+  line, TIDAL JSON-LD `numTracks`), so an import that only got an
+  embedded prefix says so instead of looking complete. Apple playlist
+  covers are now requested at 1200px.
+
+> [!NOTE]
+> TIDAL imports stop at 50 tracks. `totalTracks` is filled from the main
+> page when available. Apple embeds complete lists. TIDAL's remaining
+> tracks sit behind its token-gated API. To complete them a developer
+> could mint a token the way the web player does (client-credentials
+> grant, or harvesting it PoToken-style from a WebView) or supply their
+> own TIDAL developer credential. We left both out: borrowing TIDAL's
+> first-party token impersonates their client, and the maintainers are
+> not willing to carry that takedown risk alone.
+
 ## [0.14.0] - 2026-12-23
 
 ### Added

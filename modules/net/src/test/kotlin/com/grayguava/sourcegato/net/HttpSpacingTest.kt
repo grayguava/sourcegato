@@ -137,4 +137,75 @@ class HttpSpacingTest {
         val answers = (1..3).map { async(Dispatchers.Default) { http.text(url) } }.awaitAll()
         assertTrue("answers $answers after $calls calls, want 3x ok after 1", answers.all { it == "ok" } && calls == 1)
     }
+
+    @Test
+    fun bytesReturnsRawBodyUndecoded() = runBlocking {
+        val payload = byteArrayOf(0xFF.toByte(), 0x00, 0x01, 0x02, 0x80.toByte())
+        val binary = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(payload.toResponseBody("application/octet-stream".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(binary).build())
+        val bytes = http.bytes("https://example.com/cover.jpg")
+        assertTrue("bytes content differs", payload.contentEquals(bytes))
+    }
+
+    @Test
+    fun bytesEnforcesLimit() = runBlocking {
+        val big = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("0123456789".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(big).build())
+        val error = try {
+            http.bytes("https://example.com/big", limit = 4)
+            null
+        } catch (e: java.io.IOException) {
+            e
+        }
+        assertTrue("expected IOException, got $error", error != null)
+        assertTrue("message: ${error?.message}", error?.message?.contains("too large") == true)
+    }
+
+    @Test
+    fun textAndBytesCoalesceOntoOneFetch() = runBlocking {
+        var calls = 0
+        val slow = object : okhttp3.Interceptor {
+            override fun intercept(chain: okhttp3.Interceptor.Chain): Response {
+                val request: Request = chain.request()
+                calls++
+                Thread.sleep(150)
+                return Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("ok".toResponseBody("text/plain".toMediaType()))
+                    .build()
+            }
+        }
+        val http = Http(OkHttpClient.Builder().addInterceptor(slow).build())
+        val url = "https://example.com/shared"
+        val textDeferred = async(Dispatchers.Default) { http.text(url) }
+        val bytesDeferred = async(Dispatchers.Default) { http.bytes(url) }
+        val text = textDeferred.await()
+        val bytes = bytesDeferred.await()
+        assertTrue("text=$text bytes=${bytes.toString(Charsets.UTF_8)} calls=$calls, want one fetch", text == "ok" && bytes.toString(Charsets.UTF_8) == "ok" && calls == 1)
+    }
 }

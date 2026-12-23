@@ -18,6 +18,7 @@ class TidalPlaylistsTest {
     private val page = """
         <html><head>
         <meta property="og:image" content="https://img.test/og.jpg">
+        <script type="application/ld+json">{"@type":"MusicPlaylist","name":"DJ Hits","numTracks":50}</script>
         </head><body>
           <meta property="og:image" content="unused">
           <img class="cover-art" src="https://img.test/160.jpg" srcset="https://img.test/160.jpg 160w, https://img.test/320.jpg 320w, https://img.test/1080.jpg 1080w">
@@ -69,6 +70,7 @@ class TidalPlaylistsTest {
 
         assertEquals("DJ Hits", playlist?.title)
         assertEquals("https://img.test/1080.jpg", playlist?.coverUrl)
+        assertEquals(50, playlist?.totalTracks)
         assertEquals(
             listOf(
                 ImportedTrack("WTF GOIN (feat. 21 Savage)", "Belly Gang Kushington, 21 Savage", 185),

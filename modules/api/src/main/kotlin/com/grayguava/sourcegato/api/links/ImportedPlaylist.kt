@@ -14,4 +14,9 @@ public data class ImportedPlaylist(
     public val tracks: List<ImportedTrack>,
     /** The playlist's cover image, when the source states one. */
     public val coverUrl: String? = null,
+    /**
+     * The source's stated total track count, when it states one. May exceed
+     * [tracks].size when only an embedded prefix was readable.
+     */
+    public val totalTracks: Int? = null,
 )

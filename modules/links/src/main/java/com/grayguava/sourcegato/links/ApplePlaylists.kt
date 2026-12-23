@@ -74,7 +74,21 @@ public class ApplePlaylists(private val http: Http) {
             title = title,
             tracks = tracks,
             coverUrl = coverUrlOf(header) ?: ogImage(html),
+            totalTracks = countOf(header) ?: ogCount(html),
         )
+    }
+
+    /** Stated track count from the header line under the title ("234 Songs"), when present. */
+    private fun countOf(header: JsonObject): Int? {
+        val line = header.field("quaternaryTitle") ?: return null
+        val match = Regex("""([\d,]+)\s*(?:Songs?|Tracks?)""", RegexOption.IGNORE_CASE).find(line) ?: return null
+        return match.groupValues[1].replace(",", "").toIntOrNull()?.takeIf { it > 0 }
+    }
+
+    private fun ogCount(html: String): Int? {
+        val description = OG_DESCRIPTION.find(html)?.groupValues?.get(1) ?: return null
+        val match = Regex("""([\d,]+)\s*(?:Songs?|Tracks?)""", RegexOption.IGNORE_CASE).find(description) ?: return null
+        return match.groupValues[1].replace(",", "").toIntOrNull()?.takeIf { it > 0 }
     }
 
     private fun trackOf(o: JsonObject): ImportedTrack? {
@@ -144,8 +158,10 @@ public class ApplePlaylists(private val http: Http) {
             Regex("""<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
         private val OG_IMAGE =
             Regex("""<meta[^>]*property="og:image"[^>]*content="([^"]+)"""", RegexOption.IGNORE_CASE)
+        private val OG_DESCRIPTION =
+            Regex("""<meta[^>]*property="og:description"[^>]*content="([^"]+)"""", RegexOption.IGNORE_CASE)
         private const val PAGE_LIMIT_BYTES: Long = 4_194_304L
-        private const val COVER_SIZE: String = "600"
+        private const val COVER_SIZE: String = "1200"
         private const val USER_AGENT: String =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"

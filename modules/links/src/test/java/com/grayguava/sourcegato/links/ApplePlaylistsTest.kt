@@ -25,7 +25,7 @@ class ApplePlaylistsTest {
           "intent":{"${'$'}kind":"PlaylistDetailPageIntent","contentDescriptor":{"kind":"playlist","identifiers":{"storeAdamID":"pl.a0214a4b459d4f79a991d1151e6f211f"},"locale":{"storefront":"in"}}},
           "data":{"sections":[
             {"id":"playlist-detail-header-section - pl.a0214a4b459d4f79a991d1151e6f211f","itemKind":"containerDetailHeaderLockup","items":[
-              {"id":"playlist-detail-header - pl.a0214a4b459d4f79a991d1151e6f211f","title":"Future Hits",
+              {"id":"playlist-detail-header - pl.a0214a4b459d4f79a991d1151e6f211f","title":"Future Hits","quaternaryTitle":"234 Songs",
                "artwork":{"dictionary":{"url":"https://img.test/cover.png/{w}x{h}SC.DN02.{f}?l=en-GB"}},
                "tallArtwork":{"dictionary":{"url":"https://img.test/tall.png/{w}x{h}bb.{f}"}}}
             ]},
@@ -89,7 +89,8 @@ class ApplePlaylistsTest {
         val playlist = playlists.parsePage(page)
 
         assertEquals("Future Hits", playlist?.title)
-        assertEquals("https://img.test/cover.png/600x600SC.DN02.jpg?l=en-GB", playlist?.coverUrl)
+        assertEquals("https://img.test/cover.png/1200x1200SC.DN02.jpg?l=en-GB", playlist?.coverUrl)
+        assertEquals(234, playlist?.totalTracks)
         assertEquals(
             listOf(
                 ImportedTrack("The Night's Coming", "Justice and Djo", 258),

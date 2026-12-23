@@ -36,10 +36,13 @@ public class Spotify(private val http: Http) {
         if (playlist.tracks.size >= EMBED_TRACK_LIMIT) {
             val token = embed.accessToken
             if (token != null) {
-                val rest = runCatching { fetchRemaining(id, token, playlist.tracks.size) }
-                    .getOrNull().orEmpty()
-                if (rest.isNotEmpty()) {
-                    playlist = playlist.copy(tracks = playlist.tracks + rest)
+                val remaining = runCatching { fetchRemaining(id, token, playlist.tracks.size) }
+                    .getOrNull()
+                if (remaining != null) {
+                    playlist = playlist.copy(
+                        tracks = playlist.tracks + remaining.first,
+                        totalTracks = remaining.second ?: playlist.totalTracks,
+                    )
                 }
             }
         }
@@ -110,8 +113,9 @@ public class Spotify(private val http: Http) {
         return tracks to total
     }
 
-    private suspend fun fetchRemaining(id: String, token: String, start: Int): List<ImportedTrack> {
+    private suspend fun fetchRemaining(id: String, token: String, start: Int): Pair<List<ImportedTrack>, Int?> {
         val out = mutableListOf<ImportedTrack>()
+        var total: Int? = null
         var offset = start
         while (true) {
             val variables = """{"uri":"spotify:playlist:$id","offset":$offset,"limit":$PAGE_SIZE,"enableWatchFeedEntrypoint":false}"""
@@ -130,13 +134,14 @@ public class Spotify(private val http: Http) {
                     "Accept" to "application/json",
                 ),
             )
-            val (page, total) = parsePathfinder(body)
+            val (page, pageTotal) = parsePathfinder(body)
             if (page.isEmpty()) break
+            total = pageTotal ?: total
             out += page
             offset += page.size
             if (total == null || offset >= total) break
         }
-        return out
+        return out to total
     }
 
     private suspend fun get(url: String, headers: Map<String, String>, limit: Long): String? = try {

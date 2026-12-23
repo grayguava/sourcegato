@@ -57,7 +57,7 @@ public class Http(
     private val clocks = HashMap<String, HostClock>()
 
     /** In-flight fetches by coalescing key; completed entries are removed at once. */
-    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<String>>()
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<ByteArray>>()
 
     /**
      * A GET whose answer is read as text, bounded so an endless or enormous
@@ -74,10 +74,20 @@ public class Http(
      * Suspends: the call happens off the caller's thread, so it can be asked
      * for from the main one.
      */
-    public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String {
+    public suspend fun text(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): String =
+        bytes(url, headers, limit).toString(Charsets.UTF_8)
+
+    /**
+     * A GET whose answer is read as bytes, with the same bounds, spacing,
+     * retry and coalescing as [text] (and coalescing with it: a text and a
+     * bytes call for the same URL/headers/limit share one fetch). For
+     * binary payloads such as cover images. Throws [IOException] when the
+     * request fails (a non-success status throws [HttpException]).
+     */
+    public suspend fun bytes(url: String, headers: Map<String, String> = emptyMap(), limit: Long = 1_048_576): ByteArray {
         val key = url + "\n" + headers.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}\t${it.value}" } + "\n$limit"
         inFlight[key]?.let { return it.await() }
-        val mine = CompletableDeferred<String>()
+        val mine = CompletableDeferred<ByteArray>()
         val existing = inFlight.putIfAbsent(key, mine)
         if (existing != null) return existing.await()
         try {
@@ -92,7 +102,7 @@ public class Http(
         }
     }
 
-    private suspend fun fetchWithRetry(url: String, headers: Map<String, String>, limit: Long): String {
+    private suspend fun fetchWithRetry(url: String, headers: Map<String, String>, limit: Long): ByteArray {
         val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
         var attempt = 0
         while (true) {
@@ -110,7 +120,7 @@ public class Http(
         }
     }
 
-    private fun fetchOnce(request: Request, url: String, limit: Long): String =
+    private fun fetchOnce(request: Request, url: String, limit: Long): ByteArray =
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw httpException(url, response)
             val stream = response.body.byteStream()
@@ -124,7 +134,7 @@ public class Http(
                 if (read > limit) throw IOException("The answer from $url is too large")
                 answer.write(buffer, 0, count)
             }
-            answer.toByteArray().toString(Charsets.UTF_8)
+            answer.toByteArray()
         }
 
     /**
