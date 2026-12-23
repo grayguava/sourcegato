@@ -20,7 +20,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:links:0.14.1")
+implementation("com.github.grayguava.sourcegato:links:0.14.2")
 ```
 
 `:api` and `:net` arrive transitively through `:links`.
@@ -141,39 +141,11 @@ persisted-query hash are Spotify web-player internals. When they
 rotate, paging degrades to the first 100 tracks first, then the embed
 parse fails to null. Fixture tests pin the current shape.
 
-## Tidal playlist import
-
-`TidalPlaylists` reads a public Tidal playlist the same way, from the
-embed player page (`embed.tidal.com/playlists/<uuid>`) the main site's
-oEmbed points at:
-
-```kotlin
-val tidal = TidalPlaylists(http)
-val playlist: ImportedPlaylist? = tidal.playlist(
-    "https://tidal.com/playlist/2a943025-3673-4599-b62b-12c9614c0c05",
-)
-// bare UUIDs and embed URLs work too
-```
-
-Same model, same rules: title and largest cover from the header,
-tracks in order with `m:ss` durations converted to seconds. The embed
-renders its first tracks server-side (50 observed). The main
-`tidal.com/playlist/<uuid>` page itself is only a shell (title/cover in
-`og:` tags), so tracks always come from the embed; the shell is only
-read, best-effort, for its stated `numTracks` total. Unlike Spotify,
-there is no anonymous paging past the prefix: the rest sits behind
-TIDAL's own app token, and borrowing the web player's token (e.g.
-harvesting it PoToken-style from a WebView) is deliberately not done —
-it impersonates TIDAL's first-party client. A consumer with its own
-TIDAL developer credential can page through the official API itself.
-
 Every importer also reports `ImportedPlaylist.totalTracks` — the
 source's stated count, when it states one (Spotify Pathfinder's
-`totalCount`, Apple's header line, TIDAL's JSON-LD `numTracks`). When
-it exceeds `tracks.size`, only the embedded prefix was readable; Apple
-and TIDAL expose no anonymous paging past it (Apple's amp API needs a
-MusicKit token), so the count is how truncation stays visible instead
-of silent. Apple covers are templated at 1200px.
+`totalCount`, Apple's header line). When it exceeds `tracks.size`,
+only the embedded prefix was readable, so the count is how truncation
+stays visible instead of silent. Apple covers are templated at 1200px.
 
 ## Limits
 
