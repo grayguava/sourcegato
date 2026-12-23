@@ -28,7 +28,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:youtube:0.13.0")
+implementation("com.github.grayguava.sourcegato:youtube:0.14.2")
 ```
 
 `:api` and `:net` arrive transitively through `:youtube`.

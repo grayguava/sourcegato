@@ -130,16 +130,16 @@ val playlist: ImportedPlaylist? = apple.playlist(
 
 It fetches the playlist page as given (contents are storefront-local)
 and parses the embedded server data: header title and artwork template
-(sized to 600×600), then the track lockups in order. The page embeds
-its first tracks server-side (100 observed) — longer playlists return
-the embedded prefix. The public iTunes lookup does not serve editorial
+(sized to 1200px), then the track lockups in order. Editorial pages
+embed the whole list server-side (200 and 300 track playlists verified
+complete). The public iTunes lookup does not serve editorial
 playlists, so unlike single-song resolution there is no lookup shortcut
 here; when the page stops serving the shape, the import answers null.
 
-Fragility note: the embed JSON shape and the hardcoded Pathfinder
-persisted-query hash are Spotify web-player internals. When they
-rotate, paging degrades to the first 100 tracks first, then the embed
-parse fails to null. Fixture tests pin the current shape.
+Fragility note (Spotify, above): the embed JSON shape and the hardcoded
+Pathfinder persisted-query hash are Spotify web-player internals. When
+they rotate, paging degrades to the first 100 tracks first, then the
+embed parse fails to null. Fixture tests pin the current shape.
 
 Every importer also reports `ImportedPlaylist.totalTracks` — the
 source's stated count, when it states one (Spotify Pathfinder's

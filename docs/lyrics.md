@@ -1,6 +1,6 @@
 # Lyrics guide
 
-Everything shipped in `:lyrics` 0.9.0. Package roots:
+Package roots:
 `com.grayguava.sourcegato.api.lyrics` (contracts/models) and
 `com.grayguava.sourcegato.lyrics` (service + helpers).
 
@@ -238,15 +238,16 @@ interface CaptionProvider {
 ```
 
 Wire an implementation into the `LyricsService` constructor to enable the
-`youtube_captions` source (still gated by `isYouTubeId`). No implementation
-is bundled in 0.9.0; `:youtube` supplies `YoutubeCaptions`.
+`youtube_captions` source (still gated by `isYouTubeId`). `:youtube`
+supplies `YoutubeCaptions` for this slot.
 
 ## Shared HTTP (`:net`)
 
 `Http(client)` wraps your `OkHttpClient` (same pool, DNS and interceptors).
-Besides the `client` property the providers use, it offers one bounded
-helper: `suspend fun text(url, headers = emptyMap(), limit = 1_048_576)`.
-Non-success statuses throw typed `HttpException(code, url, retryAfterMs)`
-(an `IOException` subtype). Polite-rate hosts are spaced per host
-(configurable via the `spacingMs` constructor map; defaults: MusicBrainz
-1100ms, iTunes 3100ms).
+It offers two bounded helpers sharing spacing, retry and coalescing:
+`suspend fun text(url, headers = emptyMap(), limit = 1_048_576)` for text
+bodies and `suspend fun bytes(...)` for binary ones (cover images);
+`text()` decodes from `bytes()`. Non-success statuses throw typed
+`HttpException(code, url, retryAfterMs)` (an `IOException` subtype).
+Polite-rate hosts are spaced per host (configurable via the `spacingMs`
+constructor map; defaults: MusicBrainz 1100ms, iTunes 3100ms).

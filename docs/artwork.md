@@ -26,8 +26,8 @@ implementation("com.github.grayguava.sourcegato:artwork:0.14.2")
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
 Requirements: Android `minSdk 26`, compileSdk 37 or later (an OkHttp 5.5
-requirement; JitPack publishes at 36, see building.md), Kotlin, and an
-`OkHttpClient` of your own to inject.
+requirement, see building.md), Kotlin, and an `OkHttpClient` of your own
+to inject.
 
 ## Constructing the service
 
