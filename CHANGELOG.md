@@ -5,6 +5,20 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-23
+
+### Added
+
+- `:links`: public Spotify playlist import (`Spotify.playlist`), reading
+  title, cover and track metadata anonymously via the embed page and
+  Pathfinder paging. New `ImportedPlaylist`/`ImportedTrack` models in
+  `:api/links`.
+- `:links`: Apple Music playlist import (`ApplePlaylists.playlist`):
+  title, cover and track metadata from the playlist page's embedded
+  server data, same models.
+- `:links`: Tidal playlist import (`TidalPlaylists.playlist`): title,
+  cover and track metadata from the embed player page, same models.
+
 ## [0.13.0] - 2026-12-21
 
 ### Added

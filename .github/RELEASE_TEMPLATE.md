@@ -11,11 +11,7 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Features
 
-- `:addons`: new module. User-configured HTTP audio addons (BitChord protocol) as manifest/search/stream clients with ordered multi-source lookup and probing. Declared format metadata only; verifying true lossless stays with the app.
-
-### Internal
-
-- Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0.
+- `:links`: public playlist import for Spotify, Apple Music and Tidal (`Spotify.playlist`, `ApplePlaylists.playlist`, `TidalPlaylists.playlist`) — title, cover and track metadata read anonymously. New `ImportedPlaylist`/`ImportedTrack` models in `:api/links`.
 
 **Commit**:
 ```
