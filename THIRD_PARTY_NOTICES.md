@@ -3,8 +3,7 @@
 sourcegato is GPL-3.0. At runtime the modules talk to public web
 services; the names below are trademarks of their owners, used here only
 to identify where answers come from. sourcegato is not affiliated with
-or endorsed by any of them. See [LEGAL.md](LEGAL.md) for the project's
-stated posture toward these services.
+or endorsed by any of them.
 
 ## Services accessed over the network at runtime
 

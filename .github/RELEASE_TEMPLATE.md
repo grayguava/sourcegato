@@ -11,7 +11,7 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Fixes
 
-- `:links`: Tidal playlist import removed. Its embed only renders the first 50 tracks and the rest sit behind TIDAL's token-gated API; completing them would mean borrowing the web player's token, which this project does not do (see LEGAL.md).
+- `:links`: Tidal playlist import removed. Its embed only renders the first 50 tracks and the rest sit behind TIDAL's token-gated API; completing them would mean borrowing the web player's token, which this project does not do.
 
 **Commit**:
 ```

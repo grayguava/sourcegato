@@ -71,7 +71,7 @@ implementation("com.github.grayguava.sourcegato:addons:0.14.2")
 - [Addons guide](docs/addons.md): user-configured HTTP audio addons, supplied clients.
 - [Building and publishing](docs/building.md): requirements, tests,
   JitPack release process, module rules.
-- [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Legal note](LEGAL.md)
+- [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## What this is not
 
@@ -85,5 +85,12 @@ implementation("com.github.grayguava.sourcegato:addons:0.14.2")
 [![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
 Provider services are accessed over their public web endpoints at runtime;
-see [Third party notices](THIRD_PARTY_NOTICES.md) and the [legal note](LEGAL.md).
-No affiliation with, or endorsement by, any provider.
+see [Third party notices](THIRD_PARTY_NOTICES.md). No affiliation with, or
+endorsement by, any provider.
+
+## Disclaimer
+
+sourcegato is an independent open-source project. It is not affiliated
+with, endorsed by, or sponsored by any service it names. All service
+names and trademarks belong to their respective owners. Users are
+responsible for complying with applicable terms of service and law.

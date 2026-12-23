@@ -10,7 +10,7 @@ via JitPack; tags are never moved.
 - `:links`: Tidal playlist import (`TidalPlaylists`) removed. Its
   embed only renders the first 50 tracks and the rest sit behind
   TIDAL's token-gated API; completing them would mean borrowing the
-  web player's token, which this project does not do (see LEGAL.md).
+  web player's token, which this project does not do.
 
 ## [0.14.1] - 2026-12-23
 
