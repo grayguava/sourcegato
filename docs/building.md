@@ -124,11 +124,3 @@ dashes or en dashes.
 `CHANGELOG.md` is the durable mirror. Promote its `[Unreleased]` section to
 the shipped version when the draft is published; the GitHub release page
 holds the same text as `.github/RELEASE_TEMPLATE.md` had it.
-
-## Consuming from Legato (later, slow migration)
-
-Legato consumes sourcegato per module, pinned by tag. Migration order:
-composite-build it first (`includeBuild("../sourcegato")` in Legato's
-`settings.gradle.kts`, wired only for that module), then switch to the
-pinned tagged artifact once its phase exits on device. Unmigrated code
-stays in Legato until its phase comes.
