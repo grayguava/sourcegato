@@ -20,7 +20,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:links:0.13.0")
+implementation("com.github.grayguava.sourcegato:links:0.14.0")
 ```
 
 `:api` and `:net` arrive transitively through `:links`.
@@ -87,11 +87,65 @@ Search answers an empty list and single-track lookups answer null when
 Deezer cannot be asked, returns an error object, or does not know the
 song — failures never throw out of these calls (cancellation aside).
 
+## Spotify playlist import
+
+`Spotify` reads a public Spotify playlist anonymously — no account, no
+stored credentials — and returns its title, cover and track metadata:
+
+```kotlin
+val spotify = Spotify(http)
+val playlist: ImportedPlaylist? = spotify.playlist(
+    "https://open.spotify.com/playlist/1bHbbsIRcTrRQpzbE44QvP?si=...",
+)
+// also accepts a bare 22-char id and spotify:playlist:<id> URIs
+playlist?.title     // "songs"
+playlist?.coverUrl  // largest coverArt source, when stated
+playlist?.tracks    // ImportedTrack(title, artist, durationS)
+```
+
+How it reads the playlist: the embed page first (its embedded JSON
+carries the first 100 tracks, cover and durations), then the web
+player's own Pathfinder query with the anonymous session token the
+embed page itself hands out, paging to the full count. A paging failure
+keeps the embed tracks already read; total failure answers null
+(cancellation aside).
+
+Resolving those tracks to your own catalogue (search + matching +
+language preference) and building the import UI are your app's work —
+`:links` stays metadata-only, same boundary as `Deezer`.
+
+## Apple Music playlist import
+
+`ApplePlaylists` reads a public Apple Music playlist the same way:
+title, cover and track metadata, anonymously, no account:
+
+```kotlin
+val apple = ApplePlaylists(http)
+val playlist: ImportedPlaylist? = apple.playlist(
+    "https://music.apple.com/in/playlist/future-hits/pl.a0214a4b459d4f79a991d1151e6f211f",
+)
+// bare pl.… ids work too (fetched from the US storefront)
+```
+
+It fetches the playlist page as given (contents are storefront-local)
+and parses the embedded server data: header title and artwork template
+(sized to 600×600), then the track lockups in order. The page embeds
+its first tracks server-side (100 observed) — longer playlists return
+the embedded prefix. The public iTunes lookup does not serve editorial
+playlists, so unlike single-song resolution there is no lookup shortcut
+here; when the page stops serving the shape, the import answers null.
+
+Fragility note: the embed JSON shape and the hardcoded Pathfinder
+persisted-query hash are Spotify web-player internals. When they
+rotate, paging degrades to the first 100 tracks first, then the embed
+parse fails to null. Fixture tests pin the current shape.
+
 ## Limits
 
 - Resolution is title/artist only. There is no ISRC, duration or album
   in `ResolvedLink`; if your matching needs more, resolve identity
   through your own catalogue search afterwards (that is how the Apple
-  slug search stays honest about near-misses).
+  slug search stays honest about near-misses). (`ImportedTrack` does
+  carry `durationS` when the source states it.)
 - A FLAC-looking answer from a third-party service proves nothing about
   the upstream master. `:links` reports identity, not audio quality.
