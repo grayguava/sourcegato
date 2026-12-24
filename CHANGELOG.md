@@ -5,6 +5,17 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-24
+
+### Fixed
+
+- `:youtube`: stream engine labels now name the engine that served the
+  track (`Innertube walk`, `InnerTubeX`, `NewPipe`, plus the
+  authenticated upgrade candidate) instead of calling the walk and
+  InnerTubeX alike "YouTube Music". The NewPipe fallback also reports
+  `NewPipe` through the engine callback instead of overwriting it
+  afterwards.
+
 ### Removed
 
 - `:links`: Tidal playlist import (`TidalPlaylists`) removed. Its

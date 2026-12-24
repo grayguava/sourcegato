@@ -11,7 +11,7 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Fixes
 
-- `:links`: Tidal playlist import removed. Its embed only renders the first 50 tracks and the rest sit behind TIDAL's token-gated API; completing them would mean borrowing the web player's token, which this project does not do.
+- `:youtube`: stream engine labels now name the engine that served the track (`Innertube walk`, `InnerTubeX`, `NewPipe`, plus the authenticated upgrade candidate) instead of calling the walk and InnerTubeX alike "YouTube Music". The NewPipe fallback also reports `NewPipe` through the engine callback instead of overwriting it afterwards.
 
 **Commit**:
 ```

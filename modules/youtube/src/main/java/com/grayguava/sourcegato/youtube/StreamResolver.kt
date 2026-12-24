@@ -419,8 +419,8 @@ public class StreamResolver(
         if (upgrades[videoId]?.let { SystemClock.elapsedRealtime() - it.at < URL_TTL_MS } == true) return true
         val maxKbps = audioQualityCeiling()
         val candidates = buildList {
-            runCatching { authenticatedWebRemixStream(videoId, { r -> formatRanking.rankForPlayback(r, audioQualityCeiling()) }) }.getOrNull()?.let { add(it to "YouTube Music · your account") }
-            if ("opus" !in current.mimeType.lowercase(Locale.ROOT)) innerTubeXStream(videoId, maxKbps)?.let { add(it to "YouTube Music") }
+            runCatching { authenticatedWebRemixStream(videoId, { r -> formatRanking.rankForPlayback(r, audioQualityCeiling()) }) }.getOrNull()?.let { add(it to "Innertube · your account") }
+            if ("opus" !in current.mimeType.lowercase(Locale.ROOT)) innerTubeXStream(videoId, maxKbps)?.let { add(it to Engine.INNERTUBEX.label) }
         }.filter { it.first.kbps <= maxKbps && it.first.url != current.url }
         val selected = candidates.maxByOrNull { it.first.score() } ?: return false
         val best = selected.first
@@ -590,8 +590,12 @@ public class StreamResolver(
 
     private val resolverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** The two ways to a stream that [resolveUncached] switches between. */
-    public enum class Engine(public val label: String) { OWN("YouTube Music · backup"), INNERTUBEX("YouTube Music") }
+    /** The ways to a stream that [resolveUncached] switches between. Labels are display strings for [engineFor] and the engine callback. */
+    public enum class Engine(public val label: String) {
+        OWN("Innertube walk"),
+        INNERTUBEX("InnerTubeX"),
+        NEWPIPE("NewPipe"),
+    }
 
     /**
      * The engine the next track starts on. InnerTubeX by default, as it picks
@@ -674,7 +678,7 @@ public class StreamResolver(
                 ?: run {
                     logger.w(TAG, "every player client and InnerTubeX failed for $videoId; falling back to extraction")
                     timed("$videoId newPipeStream") { newPipeStream(videoId, ::pickForQuality) }
-                        .also { onEngineWorked(Engine.OWN, videoId); sourceEngines[videoId] = "NewPipe" }
+                        .also { onEngineWorked(Engine.NEWPIPE, videoId) }
                 }
         } catch (e: CancellationException) {
             throw e
