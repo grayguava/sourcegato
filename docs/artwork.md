@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.15.0")
+implementation("com.github.grayguava.sourcegato:artwork:0.15.1")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -137,21 +137,34 @@ are remembered for the session, failed requests are not.
 Looping motion artwork for a song, resolved from the catalogues that
 ship it. `AnimatedCovers` mirrors `CoverService`: consumer-owned order
 (`AnimatedCoverConfig`), first confident match wins, misses fall through
-silently so the still cover always stands underneath.
+silently so the still cover always stands underneath. Hits are cached
+per source to an optional `cacheFile` (misses memory-only, since
+providers report miss and failure alike as null).
 
 ```kotlin
 val animated = AnimatedCovers(
     config = { mySettings.animatedCoverConfig },
     http = sharedHttp,
+    cacheFile = File(cacheDir, "animated-cache-v1.json"), // optional
     // Configuration, not UI: declare community indexes in code, or none.
     communityManifestUrls = listOf("https://index.example/canvas.json"),
+    // Optional sharing: one strict-match search and one token across services.
+    appleCover = sharedAppleCover,
+    appleToken = sharedAppleToken,
 )
 val loop: AnimatedCover? = animated.animatedFor(
     title = title, artist = artist, album = albumName, durationMs = exactDurationMs,
 )
-// AnimatedCover(url, sourceId, transport, title, artist, album)
+// AnimatedCover(url, sourceId, transport, title, artist, album, posterUrl)
 // transport == "hls" means url is a playlist; null means a direct file.
+// posterUrl is a sharp still from the same clip, for while it prepares.
 ```
+
+Share the Apple pieces with `CoverService` so the spaced iTunes strict
+match runs once per song: construct `AppleCover(http)` and
+`AppleWebToken(http)` once, pass the same instances in, and the animated
+ask costs only the token + catalogue read. `CoverService` also accepts
+`appleCover` the same way.
 
 | Source id | Provider | Supplies |
 |---|---|---|

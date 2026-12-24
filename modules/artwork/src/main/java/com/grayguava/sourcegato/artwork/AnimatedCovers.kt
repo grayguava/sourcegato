@@ -14,8 +14,19 @@ import com.grayguava.sourcegato.artwork.providers.AppleWebToken
 import com.grayguava.sourcegato.artwork.providers.CommunityAnimatedCover
 import com.grayguava.sourcegato.artwork.providers.TidalAnimatedCover
 import com.grayguava.sourcegato.net.Http
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
  * Animated covers, from the catalogues the caller switched on, in their
@@ -25,6 +36,14 @@ import kotlinx.coroutines.CancellationException
  * is deliberately not a bundled source: it needs the listener's own
  * Spotify sign-in, which is app plumbing, not library plumbing.
  *
+ * Answers are cached like [CoverService]: hits persist to [cacheFile]
+ * when given (per source, so re-ordering asks only unanswered sources),
+ * while misses are remembered for the session only — providers report
+ * miss and failure alike as null, so a network-caused miss must not be
+ * persisted as "no cover exists". Share one [AppleCover] with
+ * [CoverService] (and one [AppleWebToken] where configured) so the
+ * spaced iTunes strict match runs once per song, not per service.
+ *
  * [communityManifestUrls] is configuration, not UI: declare the
  * community indexes to use (possibly several), or none to disable the
  * community source.
@@ -32,9 +51,12 @@ import kotlinx.coroutines.CancellationException
 public class AnimatedCovers(
     public val config: () -> AnimatedCoverConfig,
     private val http: Http,
+    private val cacheFile: File? = null,
     private val logger: SourceLogger = SourceLogger.None,
     communityManifestUrls: List<String> = emptyList(),
     customProviders: List<AnimatedCoverProvider> = emptyList(),
+    appleCover: AppleCover? = null,
+    appleToken: AppleWebToken? = null,
 ) {
     /**
      * Value-constructor kept for callers that freeze their config.
@@ -42,13 +64,21 @@ public class AnimatedCovers(
     public constructor(
         configValue: AnimatedCoverConfig,
         http: Http,
+        cacheFile: File? = null,
         logger: SourceLogger = SourceLogger.None,
         communityManifestUrls: List<String> = emptyList(),
         customProviders: List<AnimatedCoverProvider> = emptyList(),
-    ) : this({ configValue }, http, logger, communityManifestUrls, customProviders)
+        appleCover: AppleCover? = null,
+        appleToken: AppleWebToken? = null,
+    ) : this(
+        { configValue }, http, cacheFile, logger, communityManifestUrls, customProviders, appleCover, appleToken,
+    )
 
     private val bundled: Map<String, AnimatedCoverProvider> = buildMap {
-        put(AnimatedCoverSources.APPLE, AppleAnimatedCover(http, AppleWebToken(http), AppleCover(http)))
+        put(
+            AnimatedCoverSources.APPLE,
+            AppleAnimatedCover(http, appleToken ?: AppleWebToken(http), appleCover ?: AppleCover(http)),
+        )
         put(AnimatedCoverSources.TIDAL, TidalAnimatedCover(http))
         if (communityManifestUrls.isNotEmpty()) {
             put(AnimatedCoverSources.COMMUNITY, CommunityAnimatedCover(http, communityManifestUrls))
@@ -56,19 +86,49 @@ public class AnimatedCovers(
         customProviders.forEach { put(it.id, it) }
     }
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Per-source hit URLs (disk-persisted). Misses live only in [misses]. */
+    private val hits = ConcurrentHashMap<String, String>()
+
+    /** Per-source misses remembered for this process only; never persisted. */
+    private val misses: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    init {
+        cacheFile?.let { f ->
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        JSON.decodeFromString(MapSerializer(String.serializer(), String.serializer()), f.readText())
+                    }.getOrNull()?.let(hits::putAll)
+                }
+            }
+        }
+    }
+
     /** The animated cover for [request] (already cleaned), or null when no source has one. */
     public suspend fun animatedFor(request: CoverRequest): AnimatedCover? {
         if (request.title.isBlank() || request.artist.isBlank()) return null
+        val key = keyOf(request.title, request.artist, request.album)
         for (provider in resolveAnimatedOrder(config(), bundled)) {
+            val cacheKey = cacheKey(key, provider.id)
+            hits[cacheKey]?.let { return AnimatedCover(url = it, sourceId = provider.id) }
+            if (cacheKey in misses) continue
             val hit = try {
                 provider.animated(request)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.w("covers", "animated lookup failed via ${provider.id}", e)
+                logger.w("covers", "animated lookup failed for $key via ${provider.id}", e)
                 null
             }
-            if (hit != null) return hit
+            if (hit != null) {
+                hits[cacheKey] = hit.url
+                misses.remove(cacheKey)
+                save()
+                return hit
+            }
+            misses += cacheKey
         }
         return null
     }
@@ -83,6 +143,36 @@ public class AnimatedCovers(
         val cleaned = TrackNameCleaner.clean(title, artist)
         return animatedFor(CoverRequest(cleaned.title, cleaned.artist, album, durationMs))
     }
+
+    /** A previously resolved loop, ready before anything displays. */
+    public fun cached(title: String, artist: String, album: String? = null): AnimatedCover? {
+        val cleaned = TrackNameCleaner.clean(title, artist)
+        val key = keyOf(cleaned.title, cleaned.artist, album)
+        for (provider in resolveAnimatedOrder(config(), bundled)) {
+            hits[cacheKey(key, provider.id)]?.let { return AnimatedCover(url = it, sourceId = provider.id) }
+            if (cacheKey(key, provider.id) in misses) continue
+            return null
+        }
+        return null
+    }
+
+    private fun save() {
+        val f = cacheFile ?: return
+        scope.launch {
+            runCatching {
+                if (hits.size > MAX_ENTRIES) hits.keys.take(hits.size - MAX_ENTRIES).forEach(hits::remove)
+                val tmp = File(f.parentFile, "${f.name}.tmp")
+                tmp.writeText(JSON.encodeToString(MapSerializer(String.serializer(), String.serializer()), HashMap(hits)))
+                tmp.renameTo(f)
+            }
+        }
+    }
+
+    private fun keyOf(title: String, artist: String, album: String?): String = listOf(
+        primaryArtist(artist), title, album.orEmpty(),
+    ).joinToString("|") { it.lowercase(Locale.ROOT) }
+
+    private fun cacheKey(songKey: String, sourceId: String): String = songKey + SEP + sourceId
 
     private fun resolveAnimatedOrder(
         config: AnimatedCoverConfig,
@@ -100,6 +190,13 @@ public class AnimatedCovers(
         for (id in AnimatedCoverSources.DEFAULT_ORDER) {
             if (config.sources.none { it.sourceId == id && !it.enabled }) add(id)
         }
+        config.customProviders.forEach { add(it.id) }
         return ordered
+    }
+
+    private companion object {
+        const val MAX_ENTRIES: Int = 3_000
+        const val SEP: String = ""
+        val JSON: Json = Json { ignoreUnknownKeys = true }
     }
 }

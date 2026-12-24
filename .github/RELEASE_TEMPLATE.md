@@ -11,11 +11,7 @@ Sections with nothing to say are deleted, not left empty.
 
 ### Features
 
-- `:artwork`: animated covers. New `AnimatedCover`/`AnimatedCoverProvider` surface in `:api/artwork` and an `AnimatedCovers` service with consumer-owned order: Apple motion artwork (`editorialVideo`), TIDAL video covers, and community manifests declared in code (multiple URLs supported). Spotify Canvas is not bundled; it needs the listener's own sign-in.
-
-### Fixes
-
-- `:youtube`: stream engine labels now name the engine that served the track (`Innertube walk`, `InnerTubeX`, `NewPipe`, plus the authenticated upgrade candidate) instead of calling the walk and InnerTubeX alike "YouTube Music". The NewPipe fallback also reports `NewPipe` through the engine callback instead of overwriting it afterwards.
+- `:artwork`: `AnimatedCovers` now caches per source (hits to an optional `cacheFile`, misses in memory), `AnimatedCover.posterUrl` from the clip's preview frame, and shared `AppleCover`/`AppleWebToken` injection across `CoverService` and `AnimatedCovers` so the strict iTunes match runs once per song.
 
 **Commit**:
 ```

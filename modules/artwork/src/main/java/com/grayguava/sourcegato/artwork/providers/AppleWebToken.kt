@@ -13,11 +13,11 @@ import okhttp3.Request
  * says it comes from music.apple.com, so [request] sets both. Shared per
  * service instance, so the token is read once and reused until refused.
  */
-internal class AppleWebToken(private val http: Http) {
+public class AppleWebToken(private val http: Http) {
     private val lock = Mutex()
     @Volatile private var token: String? = null
 
-    suspend fun get(): String? = token ?: lock.withLock {
+    public suspend fun get(): String? = token ?: lock.withLock {
         token ?: run {
             val page = text("https://music.apple.com/us/new") ?: return@run null
             val script = INDEX_SCRIPT.find(page)?.value ?: return@run null
@@ -26,11 +26,11 @@ internal class AppleWebToken(private val http: Http) {
     }
 
     /** After a refusal: Apple has turned the token over, so the next read takes a fresh one. */
-    fun forget() {
+    public fun forget() {
         token = null
     }
 
-    fun request(url: String, bearer: String): Request = Request.Builder().url(url)
+    public fun request(url: String, bearer: String): Request = Request.Builder().url(url)
         .header("User-Agent", USER_AGENT)
         .header("Authorization", "Bearer $bearer")
         .header("Origin", "https://music.apple.com")

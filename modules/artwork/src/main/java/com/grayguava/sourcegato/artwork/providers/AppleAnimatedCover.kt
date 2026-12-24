@@ -38,21 +38,24 @@ internal class AppleAnimatedCover(
     override suspend fun animated(request: CoverRequest): AnimatedCover? {
         if (request.durationMs <= 0) return null
         val release = cover.releaseFor(request, storefront()) ?: return null
-        val url = readAlbum(release.albumId, release.storefront) ?: return null
+        val clip = readAlbum(release.albumId, release.storefront) ?: return null
         return AnimatedCover(
-            url = url,
+            url = clip.url,
             sourceId = id,
             transport = "hls",
             title = request.title,
             artist = request.artist,
             album = request.album ?: release.album,
+            posterUrl = clip.posterUrl,
         )
     }
 
     private fun storefront(): String =
         Locale.getDefault().country.takeIf { it.length == 2 }?.lowercase(Locale.ROOT) ?: "us"
 
-    private suspend fun readAlbum(albumId: Long, storefront: String): String? {
+    internal data class Clip(val url: String, val posterUrl: String?)
+
+    private suspend fun readAlbum(albumId: Long, storefront: String): Clip? {
         val url = "$AMP/$storefront/albums/$albumId".toHttpUrl().newBuilder()
             .addQueryParameter("extend", "editorialVideo")
             .build().toString()
@@ -70,36 +73,52 @@ internal class AppleAnimatedCover(
             }
             when {
                 code == 401 || code == 403 -> token.forget()
-                code in 200..299 -> return body?.let(::motionUrls)
+                code in 200..299 -> return body?.let(::motionClip)
                 else -> return null
             }
         }
         return null
     }
 
-    internal fun motionUrls(body: String): String? {
+    internal fun motionClip(body: String): Clip? {
         val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
         val album = (root["data"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
         val attributes = album["attributes"] as? JsonObject ?: return null
         val video = attributes["editorialVideo"] as? JsonObject ?: return null
-        return link(video, "motionDetailSquare")
-            ?: link(video, "motionSquareVideo1x1")
-            ?: link(video, "motionDetailRaw")
-            ?: link(video, "motionDetailTall")
-            ?: link(video, "motionTallVideo3x4")
+        val keys = listOf(
+            "motionDetailSquare", "motionSquareVideo1x1", "motionDetailRaw",
+            "motionDetailTall", "motionTallVideo3x4",
+        )
+        for (key in keys) {
+            val asset = video[key] as? JsonObject ?: continue
+            val url = link(asset) ?: continue
+            return Clip(url, posterOf(asset))
+        }
+        return null
     }
 
-    private fun link(video: JsonObject, key: String): String? {
-        val asset = video[key] as? JsonObject ?: return null
-        return listOf("video", "videoUrl", "hlsUrl", "url").firstNotNullOfOrNull { k ->
+    internal fun motionUrls(body: String): String? = motionClip(body)?.url
+
+    private fun posterOf(asset: JsonObject): String? {
+        val frame = asset["previewFrame"] as? JsonObject ?: return null
+        val raw = (frame["url"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
+        return raw
+            .replace("{w}", POSTER_SIZE)
+            .replace("{h}", POSTER_SIZE)
+            .replace("{f}", "jpg")
+            .takeIf { "{" !in it }
+    }
+
+    private fun link(asset: JsonObject): String? =
+        listOf("video", "videoUrl", "hlsUrl", "url").firstNotNullOfOrNull { k ->
             (asset[k] as? JsonPrimitive)?.contentOrNull?.toHttpUrlOrNull()
                 ?.takeIf { it.isHttps && (it.host == "apple.com" || it.host.endsWith(".apple.com")) }
                 ?.toString()
         }
-    }
 
     private companion object {
         const val AMP: String = "https://amp-api.music.apple.com/v1/catalog"
+        const val POSTER_SIZE: String = "800"
         val json: Json = Json { ignoreUnknownKeys = true }
     }
 }

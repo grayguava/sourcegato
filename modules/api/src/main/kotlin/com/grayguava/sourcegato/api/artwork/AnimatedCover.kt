@@ -14,6 +14,8 @@ public data class AnimatedCover(
     public val title: String? = null,
     public val artist: String? = null,
     public val album: String? = null,
+    /** A sharp still frame from the same clip, for showing while it prepares. */
+    public val posterUrl: String? = null,
 )
 
 /** One animated-cover catalogue a loop can come from. */

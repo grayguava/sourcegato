@@ -43,11 +43,58 @@ class AnimatedCoversTest {
     @Test fun appleMotionUrlsPickSquareFirst() {
         val provider = AppleAnimatedCover(http("{}"), AppleWebToken(http("{}")), AppleCover(http("{}")))
         val body = """{"data":[{"attributes":{"editorialVideo":{
-          "motionDetailSquare":{"video":"https://vod.apple.com/square.m3u8"},
+          "motionDetailSquare":{"video":"https://vod.apple.com/square.m3u8","previewFrame":{"url":"https://img.apple.com/poster.png/{w}x{h}bb.jpg"}},
           "motionDetailTall":{"video":"https://vod.apple.com/tall.m3u8"}
         }}}]}"""
         assertEquals("https://vod.apple.com/square.m3u8", provider.motionUrls(body))
+        assertEquals(
+            "https://img.apple.com/poster.png/800x800bb.jpg",
+            provider.motionClip(body)?.posterUrl,
+        )
         assertNull(provider.motionUrls("""{"data":[{"attributes":{}}]}"""))
+    }
+
+    @Test fun hitsPersistAndMissesStayInMemory() = runBlocking {
+        val dir = java.io.File.createTempFile("animated", "").parentFile
+        val file = java.io.File(dir, "animated-cache-test.json")
+        file.delete()
+        try {
+            var calls = 0
+            val counting = object : com.grayguava.sourcegato.api.artwork.AnimatedCoverProvider {
+                override val id: String = "counting"
+                override suspend fun animated(
+                    request: com.grayguava.sourcegato.api.artwork.CoverRequest,
+                ): com.grayguava.sourcegato.api.artwork.AnimatedCover? {
+                    calls++
+                    return if (request.title == "Song") {
+                        com.grayguava.sourcegato.api.artwork.AnimatedCover(
+                            url = "https://cdn.test/loop.mp4",
+                            sourceId = id,
+                        )
+                    } else {
+                        null
+                    }
+                }
+            }
+            val service = AnimatedCovers(
+                configValue = AnimatedCoverConfig(customProviders = listOf(counting)),
+                http = http("{}"),
+                cacheFile = file,
+                customProviders = listOf(counting),
+            )
+            val request = com.grayguava.sourcegato.api.artwork.CoverRequest("Song", "Artist", "Alb", 1000)
+            assertEquals("https://cdn.test/loop.mp4", service.animatedFor(request)?.url)
+            assertEquals("https://cdn.test/loop.mp4", service.animatedFor(request)?.url)
+            assertEquals(1, calls)
+
+            val missRequest = com.grayguava.sourcegato.api.artwork.CoverRequest("Other", "Artist", null, 1000)
+            assertNull(service.animatedFor(missRequest))
+            assertNull(service.animatedFor(missRequest))
+            assertEquals(2, calls) // second miss served from memory, not disk
+            assertTrue("miss must not persist", !file.readText().contains("other"))
+        } finally {
+            file.delete()
+        }
     }
 
     @Test fun tidalSearchParsesVideoCover() = runBlocking {

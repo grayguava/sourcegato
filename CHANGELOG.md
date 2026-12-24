@@ -5,6 +5,16 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-24
+
+### Added
+
+- `:artwork`: `AnimatedCovers` now caches per source (hits to an optional
+  `cacheFile`, misses in memory), `AnimatedCover.posterUrl` from the
+  clip's preview frame, and shared `AppleCover`/`AppleWebToken`
+  injection across `CoverService` and `AnimatedCovers` so the strict
+  iTunes match runs once per song.
+
 ## [0.15.0] - 2026-12-24
 
 ### Added

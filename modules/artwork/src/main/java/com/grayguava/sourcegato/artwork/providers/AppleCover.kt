@@ -25,7 +25,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * Apple's one-every-3.1s rule; matches and misses are cached a day per
  * provider instance, transient failures propagate so the caller can retry.
  */
-internal class AppleCover(private val http: Http) : CoverProvider {
+public class AppleCover(private val http: Http) : CoverProvider {
 
     override val id: String = ArtworkSources.APPLE
 

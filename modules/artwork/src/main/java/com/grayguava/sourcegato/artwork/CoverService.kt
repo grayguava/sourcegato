@@ -54,6 +54,7 @@ public class CoverService(
     private val userAgent: String = "sourcegato (https://github.com/grayguava/sourcegato)",
     youtubeProvider: CoverProvider? = null,
     artistArtProvider: ArtistArtProvider? = null,
+    appleCover: AppleCover? = null,
 ) {
     /**
      * Value-constructor kept for callers that freeze their config: pass one
@@ -67,10 +68,11 @@ public class CoverService(
         userAgent: String = "sourcegato (https://github.com/grayguava/sourcegato)",
         youtubeProvider: CoverProvider? = null,
         artistArtProvider: ArtistArtProvider? = null,
-    ) : this({ configValue }, http, cacheFile, logger, userAgent, youtubeProvider, artistArtProvider)
+        appleCover: AppleCover? = null,
+    ) : this({ configValue }, http, cacheFile, logger, userAgent, youtubeProvider, artistArtProvider, appleCover)
 
     private val bundled: Map<String, CoverProvider> = mapOf<String, CoverProvider>(
-        ArtworkSources.APPLE to AppleCover(http),
+        ArtworkSources.APPLE to (appleCover ?: AppleCover(http)),
         ArtworkSources.YOUTUBE_MUSIC to (youtubeProvider ?: YoutubeMusicCover()),
         ArtworkSources.DEEZER to DeezerCover(http),
         ArtworkSources.COVER_ART_ARCHIVE to CoverArtArchiveCover(http, userAgent),
