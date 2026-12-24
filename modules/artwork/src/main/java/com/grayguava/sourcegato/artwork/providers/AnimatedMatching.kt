@@ -10,8 +10,11 @@ internal fun normalize(text: String): String =
         .replace(Regex("\\s+"), " ")
         .trim()
 
-/** Splits a credited artist string on common separators. */
+/**
+ * Splits a credited artist string on common separators, normalized with
+ * [normalize] so callers can compare pieces directly.
+ */
 internal fun splitArtists(raw: String): List<String> =
     raw.split(Regex("\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b", RegexOption.IGNORE_CASE))
-        .map { it.trim() }
+        .map { normalize(it) }
         .filter { it.isNotBlank() }

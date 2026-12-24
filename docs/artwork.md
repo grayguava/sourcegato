@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.15.1")
+implementation("com.github.grayguava.sourcegato:artwork:0.16.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -119,6 +119,10 @@ Deezer and the archive 1200px; a 500px-only archive cover stays 500px).
 // clip), aspect, and the colour behind it, ready to match a page to.
 // Bundled Apple art by default; override via the artistArtProvider slot.
 val art: ArtistArt? = service.artistArt(artistName)
+// Same-name guard: pass titles known to belong to this artist (e.g. from
+// the page being shown) and Apple must share one with its Top Songs shelf.
+// `videoUrl` is the square clip; `wideVideoUrl` the 16:9 header clip.
+val guarded: ArtistArt? = service.artistArt(artistName, evidenceTitles = pageSongTitles)
 val known: ArtistArt? = service.cachedArtistArt(artistName)
 
 // Pin the photo a page showed, by browse id, for a day, so revisits show
@@ -160,15 +164,14 @@ val loop: AnimatedCover? = animated.animatedFor(
 // posterUrl is a sharp still from the same clip, for while it prepares.
 ```
 
-Share the Apple pieces with `CoverService` so the spaced iTunes strict
-match runs once per song: construct `AppleCover(http)` and
-`AppleWebToken(http)` once, pass the same instances in, and the animated
-ask costs only the token + catalogue read. `CoverService` also accepts
-`appleCover` the same way.
+Share one `AppleWebToken(http)` with `AnimatedCovers` if you also use
+the lyrics Paxsenix token; `CoverService` accepts a shared `appleCover`
+for its stills. (`ArtistArt.videoUrl` already carries the looping artist
+clip from the artist page; no animated-cover lookup is needed for it.)
 
 | Source id | Provider | Supplies |
 |---|---|---|
-| `apple` | Apple Music motion artwork (`editorialVideo`, via the strict album match + the web-player token) | HLS loop; duration must be known |
+| `apple` | Apple Music motion artwork (`editorialVideo`, via a scored catalogue search with the web-player token; no duration needed) | HLS loop + poster frame |
 | `tidal` | TIDAL video cover (album `videoCover` via the embed token) | 1280px mp4 file |
 | `community` | Community manifests you declare | Whatever the index publishes |
 

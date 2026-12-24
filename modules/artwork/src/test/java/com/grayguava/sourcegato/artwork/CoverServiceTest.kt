@@ -111,7 +111,7 @@ class CoverServiceTest {
         val art = ArtistArt("https://img/hero.jpg", 2f, null, 0xFF112233.toInt())
         val provider = object : ArtistArtProvider {
             override val id = "test"
-            override suspend fun art(artistName: String): ArtistArt? = art
+            override suspend fun art(artistName: String, evidenceTitles: List<String>): ArtistArt? = art
         }
         val service = CoverService(configValue = ArtworkConfig(), http = http, artistArtProvider = provider)
         assertEquals(art, service.artistArt("Anyone"))
@@ -121,7 +121,7 @@ class CoverServiceTest {
             http = http,
             artistArtProvider = object : ArtistArtProvider {
                 override val id = "test"
-                override suspend fun art(artistName: String): ArtistArt? = throw java.io.IOException("offline")
+                override suspend fun art(artistName: String, evidenceTitles: List<String>): ArtistArt? = throw java.io.IOException("offline")
             },
         )
         assertNull(failing.artistArt("Anyone"))

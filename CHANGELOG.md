@@ -5,6 +5,29 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+### Added
+
+- `:artwork`: Apple animated covers now resolve through a scored
+  amp-api catalogue search (no duration or album needed, compilations
+  rejected), `AnimatedCovers` re-verifies every provider answer
+  against the request before accepting it, and the on-disk cache keeps
+  transport + poster. `TrackNameCleaner` also strips pipe suffixes.
+- `:api`: `AnimatedCover.posterUrl` (already present) is now populated
+  by the Apple provider from the clip's preview frame.
+- `:api`/`:artwork`: `ArtistArt.wideVideoUrl` (the 16:9 header clip,
+  alongside the square `videoUrl`), its preview-frame colour preferred
+  for `background`, and an optional `evidenceTitles` guard on
+  `ArtistArtProvider.art` (must share a title with Apple's Top Songs
+  shelf when supplied).
+
+### Changed (breaking, 0.x)
+
+- `:artwork`: `AnimatedCovers` no longer takes an `appleCover`
+  constructor argument; the shared strict-match instance is no longer
+  needed there. `CoverService` still accepts it for stills.
+
 ## [0.15.1] - 2026-12-24
 
 ### Added

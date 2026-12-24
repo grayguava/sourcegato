@@ -9,10 +9,11 @@ import com.grayguava.sourcegato.api.artwork.AnimatedCoverSources
 import com.grayguava.sourcegato.api.artwork.CoverRequest
 import com.grayguava.sourcegato.api.artwork.SourceToggle
 import com.grayguava.sourcegato.artwork.providers.AppleAnimatedCover
-import com.grayguava.sourcegato.artwork.providers.AppleCover
 import com.grayguava.sourcegato.artwork.providers.AppleWebToken
 import com.grayguava.sourcegato.artwork.providers.CommunityAnimatedCover
 import com.grayguava.sourcegato.artwork.providers.TidalAnimatedCover
+import com.grayguava.sourcegato.artwork.providers.normalize
+import com.grayguava.sourcegato.artwork.providers.splitArtists
 import com.grayguava.sourcegato.net.Http
 import java.io.File
 import java.util.Locale
@@ -40,9 +41,9 @@ import kotlinx.serialization.json.Json
  * when given (per source, so re-ordering asks only unanswered sources),
  * while misses are remembered for the session only — providers report
  * miss and failure alike as null, so a network-caused miss must not be
- * persisted as "no cover exists". Share one [AppleCover] with
- * [CoverService] (and one [AppleWebToken] where configured) so the
- * spaced iTunes strict match runs once per song, not per service.
+ * persisted as "no cover exists". Providers search by free text and
+ * can return the wrong record, so every hit is re-checked against the
+ * request here before it is accepted or cached.
  *
  * [communityManifestUrls] is configuration, not UI: declare the
  * community indexes to use (possibly several), or none to disable the
@@ -55,7 +56,6 @@ public class AnimatedCovers(
     private val logger: SourceLogger = SourceLogger.None,
     communityManifestUrls: List<String> = emptyList(),
     customProviders: List<AnimatedCoverProvider> = emptyList(),
-    appleCover: AppleCover? = null,
     appleToken: AppleWebToken? = null,
 ) {
     /**
@@ -68,17 +68,13 @@ public class AnimatedCovers(
         logger: SourceLogger = SourceLogger.None,
         communityManifestUrls: List<String> = emptyList(),
         customProviders: List<AnimatedCoverProvider> = emptyList(),
-        appleCover: AppleCover? = null,
         appleToken: AppleWebToken? = null,
     ) : this(
-        { configValue }, http, cacheFile, logger, communityManifestUrls, customProviders, appleCover, appleToken,
+        { configValue }, http, cacheFile, logger, communityManifestUrls, customProviders, appleToken,
     )
 
     private val bundled: Map<String, AnimatedCoverProvider> = buildMap {
-        put(
-            AnimatedCoverSources.APPLE,
-            AppleAnimatedCover(http, appleToken ?: AppleWebToken(http), appleCover ?: AppleCover(http)),
-        )
+        put(AnimatedCoverSources.APPLE, AppleAnimatedCover(http, appleToken ?: AppleWebToken(http)))
         put(AnimatedCoverSources.TIDAL, TidalAnimatedCover(http))
         if (communityManifestUrls.isNotEmpty()) {
             put(AnimatedCoverSources.COMMUNITY, CommunityAnimatedCover(http, communityManifestUrls))
@@ -88,7 +84,7 @@ public class AnimatedCovers(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Per-source hit URLs (disk-persisted). Misses live only in [misses]. */
+    /** Per-source hits (disk-persisted, full encoding). Misses live only in [misses]. */
     private val hits = ConcurrentHashMap<String, String>()
 
     /** Per-source misses remembered for this process only; never persisted. */
@@ -112,7 +108,7 @@ public class AnimatedCovers(
         val key = keyOf(request.title, request.artist, request.album)
         for (provider in resolveAnimatedOrder(config(), bundled)) {
             val cacheKey = cacheKey(key, provider.id)
-            hits[cacheKey]?.let { return AnimatedCover(url = it, sourceId = provider.id) }
+            hits[cacheKey]?.let { return decodeHit(it, provider.id) }
             if (cacheKey in misses) continue
             val hit = try {
                 provider.animated(request)
@@ -122,13 +118,14 @@ public class AnimatedCovers(
                 logger.w("covers", "animated lookup failed for $key via ${provider.id}", e)
                 null
             }
-            if (hit != null) {
-                hits[cacheKey] = hit.url
-                misses.remove(cacheKey)
-                save()
-                return hit
+            if (hit == null || !accepts(hit, request)) {
+                misses += cacheKey
+                continue
             }
-            misses += cacheKey
+            hits[cacheKey] = encodeHit(hit)
+            misses.remove(cacheKey)
+            save()
+            return hit
         }
         return null
     }
@@ -149,11 +146,45 @@ public class AnimatedCovers(
         val cleaned = TrackNameCleaner.clean(title, artist)
         val key = keyOf(cleaned.title, cleaned.artist, album)
         for (provider in resolveAnimatedOrder(config(), bundled)) {
-            hits[cacheKey(key, provider.id)]?.let { return AnimatedCover(url = it, sourceId = provider.id) }
-            if (cacheKey(key, provider.id) in misses) continue
+            val cacheKey = cacheKey(key, provider.id)
+            hits[cacheKey]?.let { return decodeHit(it, provider.id) }
+            if (cacheKey in misses) continue
             return null
         }
         return null
+    }
+
+    /**
+     * Whether a provider's answer really belongs to [request]. Providers
+     * stamp the fields they matched on; a stated title must equal the
+     * asked title (normalized), every wanted artist must be credited,
+     * and the album must agree when both sides know it.
+     */
+    internal fun accepts(hit: AnimatedCover, request: CoverRequest): Boolean {
+        val hitTitle = hit.title
+        val hitAlbum = hit.album
+        val titleOk = hitTitle == null || request.title.isBlank() ||
+            normalize(hitTitle) == normalize(request.title)
+        val wanted = splitArtists(request.artist)
+        val credited = splitArtists(hit.artist.orEmpty())
+        val artistOk = hit.artist == null || request.artist.isBlank() ||
+            (wanted.isNotEmpty() && credited.isNotEmpty() && wanted.all { want -> credited.any { it == want } })
+        val albumOk = hitAlbum.isNullOrBlank() || request.album.isNullOrBlank() ||
+            normalize(hitAlbum) == normalize(request.album.orEmpty())
+        return titleOk && artistOk && albumOk
+    }
+
+    private fun encodeHit(hit: AnimatedCover): String =
+        listOf(hit.url, hit.transport ?: "", hit.posterUrl ?: "").joinToString(SEP)
+
+    private fun decodeHit(encoded: String, sourceId: String): AnimatedCover {
+        val parts = encoded.split(SEP)
+        return AnimatedCover(
+            url = parts.firstOrNull().orEmpty(),
+            sourceId = sourceId,
+            transport = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
+            posterUrl = parts.getOrNull(2)?.takeIf { it.isNotBlank() },
+        )
     }
 
     private fun save() {

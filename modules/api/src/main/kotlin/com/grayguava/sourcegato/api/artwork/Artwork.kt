@@ -83,6 +83,8 @@ public data class ArtistArt(
     public val heroAspect: Float,
     public val videoUrl: String?,
     public val background: Int,
+    /** The wide (16:9) header clip, when the artist has one; play this in a full-bleed header. */
+    public val wideVideoUrl: String? = null,
 )
 
 /** One artist-photo source: the header art for an artist's name, or null. */
@@ -90,7 +92,15 @@ public interface ArtistArtProvider {
     /** Stable id; bundled Apple art answers `"apple"`. */
     public val id: String
 
-    public suspend fun art(artistName: String): ArtistArt?
+    /**
+     * The header art for [artistName]. [evidenceTitles] is an optional
+     * same-name guard: song titles the caller already knows belong to
+     * this artist (e.g. from the page being shown); when supplied, a
+     * source that can check them must find at least one on the artist it
+     * matched, so a same-named different artist is rejected. Empty means
+     * "no evidence", matching on the name alone.
+     */
+    public suspend fun art(artistName: String, evidenceTitles: List<String> = emptyList()): ArtistArt?
 
     /**
      * What is already known for [artistName] without asking, or null when

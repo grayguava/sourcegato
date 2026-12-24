@@ -36,7 +36,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:addons:0.15.1")
+implementation("com.github.grayguava.sourcegato:addons:0.16.0")
 ```
 
 `:api` and `:net` arrive transitively through `:addons`.

@@ -189,8 +189,11 @@ public class CoverService(
      * asked. Never throws. Answers, misses included, are remembered for the
      * session by the provider; a failed request is not.
      */
-    public suspend fun artistArt(artistName: String): ArtistArt? =
-        runCatching { artistArtSource.art(artistName) }
+    public suspend fun artistArt(
+        artistName: String,
+        evidenceTitles: List<String> = emptyList(),
+    ): ArtistArt? =
+        runCatching { artistArtSource.art(artistName, evidenceTitles) }
             .onFailure { logger.w("covers", "artist art lookup failed for $artistName", it) }
             .getOrNull()
 
