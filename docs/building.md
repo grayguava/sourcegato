@@ -81,8 +81,8 @@ is sidestepped by bumping, never by retargeting.
    workflow runs on any change to the `version` file: `preflight` (parse
    the version, refuse an existing tag), then `test` (the unit suites
    via `.github/actions/android-setup`), then `draft` (notes copied from
-   `.github/RELEASE_TEMPLATE.md` by `.github/scripts/release/draft-release.sh`
-   with `<commit>`, `<previous>` and `<tag>` substituted). A red test suite
+   `.github/RELEASE_TEMPLATE.md` by `.github/scripts/release/draft-release.sh`).
+   A red test suite
    leaves no draft. To backfill a draft by hand, run the workflow from the
    Actions tab (`workflow_dispatch`, tag input optional).
 3. Review the draft, then publish it. Publishing creates the tag at the
@@ -106,7 +106,7 @@ the API settles.
 `.github/RELEASE_TEMPLATE.md` is the draft of the next release, not a blank
 form. Add the line as work lands, so the notes are written from what was
 actually shipped instead of remembered later. The workflow copies the file
-into the draft as it stands, replacing `<commit>`, `<previous>` and `<tag>`.
+into the draft as it stands.
 
 Sections, in this order, only when non-empty: Highlights (two or three
 lines a developer would repeat: the thing worth upgrading for, not a

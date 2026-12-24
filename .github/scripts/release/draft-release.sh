@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Creates the draft GitHub release for the tag in $1, notes copied from the
-# rolling .github/RELEASE_TEMPLATE.md with <commit>, <previous> and <tag>
-# substituted. Does nothing when the release already exists, so a re-run is
-# safe. Publishing the draft creates the tag; JitPack builds from that tag.
+# rolling .github/RELEASE_TEMPLATE.md as it stands. Does nothing when the
+# release already exists, so a re-run is safe. Publishing the draft creates
+# the tag; JitPack builds from that tag.
 set -euo pipefail
 
 tag="${1:?tag required}"
@@ -17,14 +17,7 @@ if gh release view "$tag" >/dev/null 2>&1; then
   exit 0
 fi
 
-# The release before this one, for the changelog link. The draft for this
-# release does not exist yet, so the newest published one is the last.
-previous="$(gh release list --limit 1 --json tagName --jq '.[0].tagName' || true)"
-if [ -z "$previous" ]; then previous="$tag"; fi
-
-notes="$(sed -e "s|<commit>|$GITHUB_SHA|g" -e "s|<previous>|$previous|g" \
-  -e "s|<tag>|$tag|g" .github/RELEASE_TEMPLATE.md)"
-printf '%s\n' "$notes" > "$RUNNER_TEMP/release-notes.md"
+cp .github/RELEASE_TEMPLATE.md "$RUNNER_TEMP/release-notes.md"
 
 gh release create "$tag" \
   --draft \
