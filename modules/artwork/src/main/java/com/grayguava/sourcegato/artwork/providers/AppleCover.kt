@@ -47,6 +47,10 @@ internal class AppleCover(private val http: Http) : CoverProvider {
     private suspend fun release(request: CoverRequest, country: String = Locale.getDefault().country): AppleRelease? =
         search(request, country)?.release
 
+    /** The matched release for animated-cover lookups; same strict match as [cover]. */
+    internal suspend fun releaseFor(request: CoverRequest, country: String): AppleRelease? =
+        search(request, country)?.release
+
     private suspend fun search(request: CoverRequest, country: String): Entry? = gate.withLock {
         if (request.durationMs <= 0 || request.title.isBlank() || request.artist.isBlank()) return@withLock null
         val storefront = country.uppercase(Locale.ROOT).takeIf { it in Locale.getISOCountries() } ?: "US"

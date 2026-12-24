@@ -21,7 +21,7 @@ repositories {
     maven("https://jitpack.io")
 }
 
-implementation("com.github.grayguava.sourcegato:artwork:0.14.3")
+implementation("com.github.grayguava.sourcegato:artwork:0.15.0")
 ```
 
 `:api` and `:net` arrive transitively through `:artwork` as well.
@@ -131,6 +131,38 @@ photos.upgrade(browseId, url)    // swaps in a downloaded better photo
 
 The bundled Apple provider answers with id `"apple"`; answers and misses
 are remembered for the session, failed requests are not.
+
+## Animated covers
+
+Looping motion artwork for a song, resolved from the catalogues that
+ship it. `AnimatedCovers` mirrors `CoverService`: consumer-owned order
+(`AnimatedCoverConfig`), first confident match wins, misses fall through
+silently so the still cover always stands underneath.
+
+```kotlin
+val animated = AnimatedCovers(
+    config = { mySettings.animatedCoverConfig },
+    http = sharedHttp,
+    // Configuration, not UI: declare community indexes in code, or none.
+    communityManifestUrls = listOf("https://index.example/canvas.json"),
+)
+val loop: AnimatedCover? = animated.animatedFor(
+    title = title, artist = artist, album = albumName, durationMs = exactDurationMs,
+)
+// AnimatedCover(url, sourceId, transport, title, artist, album)
+// transport == "hls" means url is a playlist; null means a direct file.
+```
+
+| Source id | Provider | Supplies |
+|---|---|---|
+| `apple` | Apple Music motion artwork (`editorialVideo`, via the strict album match + the web-player token) | HLS loop; duration must be known |
+| `tidal` | TIDAL video cover (album `videoCover` via the embed token) | 1280px mp4 file |
+| `community` | Community manifests you declare | Whatever the index publishes |
+
+Spotify Canvas is deliberately not bundled: it needs the listener's own
+Spotify sign-in, which is app plumbing. Playing/caching the clip and
+any mid-song swap behaviour stay with the app; the service only
+supplies a verified-match URL with its source id.
 
 ## Playback art
 

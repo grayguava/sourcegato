@@ -5,6 +5,17 @@ via JitPack; tags are never moved.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-24
+
+### Added
+
+- `:artwork`: animated covers. New `AnimatedCover`/
+  `AnimatedCoverProvider` surface in `:api/artwork` and an
+  `AnimatedCovers` service with consumer-owned order: Apple motion
+  artwork (`editorialVideo`), TIDAL video covers, and community
+  manifests declared in code (multiple URLs supported). Spotify
+  Canvas is not bundled; it needs the listener's own sign-in.
+
 ## [0.14.3] - 2026-12-24
 
 ### Fixed
